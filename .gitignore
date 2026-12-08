@@ -16,6 +16,7 @@
 # User-specific files (MonoDevelop/Xamarin Studio)
 *.userprefs
 
+
 # Mono auto generated files
 mono_crash.*
 
@@ -466,7 +467,6 @@ ehthumbs_vista.db
 
 # Dump file
 *.stackdump
-
 # Folder config file
 [Dd]esktop.ini
 
@@ -485,3 +485,8 @@ $RECYCLE.BIN/
 
 # Vim temporary swap files
 *.swp
+
+# SQLite veritabanı dosyaları
+*.db
+*.db-shm
+*.db-wal
