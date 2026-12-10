@@ -1,0 +1,21 @@
+@model VeterinerKlinigi.Web.Models.Klinik
+@{
+    ViewData["Title"] = "Klinik Sil";
+}
+
+<h1>Klinik Sil</h1>
+<hr />
+<div class="alert alert-danger">Bu kliniği silmek istediğinize emin misiniz?</div>
+
+<dl class="row">
+    <dt class="col-sm-3">@Html.DisplayNameFor(m => m.Ad)</dt>
+    <dd class="col-sm-9">@Model.Ad</dd>
+    <dt class="col-sm-3">@Html.DisplayNameFor(m => m.Adres)</dt>
+    <dd class="col-sm-9">@(Model.Adres ?? "-")</dd>
+</dl>
+
+<form asp-action="Delete">
+    <input type="hidden" asp-for="Id" />
+    <button type="submit" class="btn btn-danger">Evet, Sil</button>
+    <a asp-action="Index" class="btn btn-outline-secondary">Vazgeç</a>
+</form>

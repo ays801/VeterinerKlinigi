@@ -62,7 +62,7 @@ public static class SeedData
 
             var veteriner = new Veteriner
             {
-                AdSoyad = "Dr. Elif Yılmaz",
+                AdSoyad = "Dr. Ayşe Çatal",
                 UzmanlikAlani = "Küçük hayvan, Dermatoloji",
                 KullaniciId = vetKullanici.Id,
                 Hizmetler = await context.Hizmetler.ToListAsync()

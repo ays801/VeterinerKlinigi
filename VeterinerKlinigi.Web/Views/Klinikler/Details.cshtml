@@ -1,0 +1,18 @@
+@model VeterinerKlinigi.Web.Models.Klinik
+@{
+    ViewData["Title"] = Model.Ad;
+}
+
+<h1>@Model.Ad</h1>
+<hr />
+<dl class="row">
+    <dt class="col-sm-3">@Html.DisplayNameFor(m => m.Adres)</dt>
+    <dd class="col-sm-9">@(Model.Adres ?? "-")</dd>
+    <dt class="col-sm-3">@Html.DisplayNameFor(m => m.Telefon)</dt>
+    <dd class="col-sm-9">@(Model.Telefon ?? "-")</dd>
+    <dt class="col-sm-3">Çalışma Saatleri</dt>
+    <dd class="col-sm-9">@Model.AcilisSaati.ToString("HH:mm") – @Model.KapanisSaati.ToString("HH:mm")</dd>
+</dl>
+
+<a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-primary">Düzenle</a>
+<a asp-action="Index" class="btn btn-outline-secondary">Listeye Dön</a>

@@ -1,4 +1,6 @@
+using System.Globalization;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Localization;
 using Microsoft.EntityFrameworkCore;
 using VeterinerKlinigi.Web.Data;
 
@@ -52,6 +54,24 @@ else
 }
 
 app.UseHttpsRedirection();
+
+// Türkçe kültür (tarih: gg.aa.yyyy). Ondalık ayırıcı nokta olsun ki
+// tarayıcının sayı kutularından gelen "450.50" doğru okunsun.
+var turkce = (CultureInfo)CultureInfo.GetCultureInfo("tr-TR").Clone();
+turkce.NumberFormat.NumberDecimalSeparator = ".";
+turkce.NumberFormat.NumberGroupSeparator = "";
+turkce.NumberFormat.CurrencyDecimalSeparator = ".";
+turkce.NumberFormat.CurrencyGroupSeparator = "";
+CultureInfo.DefaultThreadCurrentCulture = turkce;
+CultureInfo.DefaultThreadCurrentUICulture = turkce;
+var yerellestirme = new RequestLocalizationOptions
+{
+    DefaultRequestCulture = new RequestCulture(turkce),
+    SupportedCultures = [turkce],
+    SupportedUICultures = [turkce]
+};
+yerellestirme.RequestCultureProviders.Clear();   // tarayıcı dili ne olursa olsun bu kültür kullanılsın
+app.UseRequestLocalization(yerellestirme);
 app.UseRouting();
 
 app.UseAuthorization();
