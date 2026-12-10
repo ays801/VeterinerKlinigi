@@ -1,8 +1,16 @@
 ﻿@{
-    ViewData["Title"] = "Home Page";
+    ViewData["Title"] = "Ana Sayfa";
+}
+
+@if (User.Identity?.IsAuthenticated == true)
+{
+    <div class="alert alert-info">
+        Giriş yapan: <strong>@User.Identity.Name</strong> —
+        Rol: <strong>@(User.IsInRole("Admin") ? "Admin" : User.IsInRole("Veteriner") ? "Veteriner" : User.IsInRole("Uye") ? "Üye" : "Rol yok")</strong>
+    </div>
 }
 
 <div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
+    <h1 class="display-4">Pati Veteriner Kliniği</h1>
+    <p class="lead">Evcil dostlarınız için randevu ve sağlık takip sistemi.</p>
 </div>

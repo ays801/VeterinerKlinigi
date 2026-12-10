@@ -10,11 +10,34 @@ builder.Services.AddDbContext<ApplicationDbContext>(options =>
     options.UseSqlite(connectionString));
 builder.Services.AddDatabaseDeveloperPageExceptionFilter();
 
-builder.Services.AddDefaultIdentity<IdentityUser>(options => options.SignIn.RequireConfirmedAccount = true)
+builder.Services.AddDefaultIdentity<IdentityUser>(options =>
+{
+    options.SignIn.RequireConfirmedAccount = false;   // e-posta onayı kapalı
+    options.Password.RequiredLength = 3;              // "sau" şifresi için
+    options.Password.RequireDigit = false;
+    options.Password.RequireLowercase = false;
+    options.Password.RequireUppercase = false;
+    options.Password.RequireNonAlphanumeric = false;
+})
+    .AddRoles<IdentityRole>()                              // rol desteği
+    .AddErrorDescriber<TurkceIdentityHatalari>()          // Türkçe Identity hataları
     .AddEntityFrameworkStores<ApplicationDbContext>();
-builder.Services.AddControllersWithViews();
+builder.Services.AddControllersWithViews(options =>
+{
+    // Türkçe doğrulama mesajları
+    options.ModelMetadataDetailsProviders.Add(new TurkceDogrulamaMesajlari());
+    options.ModelBindingMessageProvider.SetValueMustNotBeNullAccessor(_ => "Bu alan zorunludur.");
+    options.ModelBindingMessageProvider.SetValueMustBeANumberAccessor(alan => $"{alan} bir sayı olmalıdır.");
+    options.ModelBindingMessageProvider.SetAttemptedValueIsInvalidAccessor((deger, alan) => $"'{deger}' değeri {alan} için geçerli değil.");
+    options.ModelBindingMessageProvider.SetMissingBindRequiredValueAccessor(alan => $"{alan} alanı zorunludur.");
+});
 
 var app = builder.Build();
+
+using (var scope = app.Services.CreateScope())
+{
+    await SeedData.InitializeAsync(scope.ServiceProvider);
+}
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
