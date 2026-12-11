@@ -1,0 +1,97 @@
+@model MusaitlikSayfaViewModel
+@{
+    ViewData["Title"] = "Çalışma Saatleri";
+    var v = Model.Veteriner;
+}
+
+<h1>Çalışma Saatleri <small class="text-muted fs-4">– @v.AdSoyad</small></h1>
+@if (Model.Klinik != null)
+{
+    <p class="text-muted">
+        Klinik çalışma saatleri: @Model.Klinik.AcilisSaati.ToString("HH:mm") – @Model.Klinik.KapanisSaati.ToString("HH:mm").
+        Randevular sadece burada tanımlanan aralıklara verilebilir.
+    </p>
+}
+
+<partial name="_Mesajlar" />
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <table class="table align-middle">
+            <thead class="table-light">
+                <tr><th style="width:30%">Gün</th><th>Saat Aralıkları</th></tr>
+            </thead>
+            <tbody>
+            @foreach (var gun in GunYardimci.Hafta)
+            {
+                var dilimler = v.MusaitlikSaatleri.Where(m => m.Gun == gun).OrderBy(m => m.BaslangicSaati).ToList();
+                <tr>
+                    <td class="fw-semibold">@GunYardimci.Ad(gun)</td>
+                    <td>
+                        @if (!dilimler.Any())
+                        {
+                            <span class="text-muted">Çalışmıyor</span>
+                        }
+                        @foreach (var d in dilimler)
+                        {
+                            <form asp-action="MusaitlikSil" asp-route-id="@d.Id" method="post" class="d-inline-block me-1 mb-1">
+                                <span class="badge bg-success fs-6 d-inline-flex align-items-center">
+                                    @d.BaslangicSaati.ToString("HH:mm") – @d.BitisSaati.ToString("HH:mm")
+                                    <button type="submit" class="btn-close btn-close-white ms-2" style="font-size:.55rem"
+                                            title="Sil" aria-label="Sil"></button>
+                                </span>
+                            </form>
+                        }
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <h5 class="card-title">Yeni Çalışma Saati Ekle</h5>
+                <form asp-action="MusaitlikEkle" method="post">
+                    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+                    <input type="hidden" asp-for="Yeni.VeterinerId" />
+
+                    <div class="mb-3">
+                        <label asp-for="Yeni.Gun" class="form-label"></label>
+                        <select asp-for="Yeni.Gun" class="form-select">
+                            @foreach (var gun in GunYardimci.Hafta)
+                            {
+                                <option value="@gun">@GunYardimci.Ad(gun)</option>
+                            }
+                        </select>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-6 mb-3">
+                            <label asp-for="Yeni.BaslangicSaati" class="form-label"></label>
+                            <input asp-for="Yeni.BaslangicSaati" class="form-control" type="time" asp-format="{0:HH:mm}" />
+                            <span asp-validation-for="Yeni.BaslangicSaati" class="text-danger"></span>
+                        </div>
+                        <div class="col-6 mb-3">
+                            <label asp-for="Yeni.BitisSaati" class="form-label"></label>
+                            <input asp-for="Yeni.BitisSaati" class="form-control" type="time" asp-format="{0:HH:mm}" />
+                            <span asp-validation-for="Yeni.BitisSaati" class="text-danger"></span>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-success w-100">Ekle</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="mt-3">
+    <a asp-action="Details" asp-route-id="@v.Id" class="btn btn-outline-secondary">Veteriner Detayı</a>
+    <a asp-action="Index" class="btn btn-outline-secondary">Listeye Dön</a>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

@@ -1,0 +1,57 @@
+@model IEnumerable<Veteriner>
+@{
+    ViewData["Title"] = "Veterinerlerimiz";
+    var admin = User.IsInRole(Roller.Admin);
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1>Veterinerlerimiz</h1>
+    @if (admin)
+    {
+        <a asp-action="Create" class="btn btn-primary">+ Yeni Veteriner</a>
+    }
+</div>
+
+<partial name="_Mesajlar" />
+
+@if (!Model.Any())
+{
+    <div class="alert alert-secondary">Henüz tanımlı bir veteriner yok.</div>
+}
+
+<div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
+@foreach (var v in Model)
+{
+    var gunler = v.MusaitlikSaatleri.Select(m => m.Gun).Distinct().OrderBy(GunYardimci.Sira).ToList();
+    <div class="col">
+        <div class="card h-100 shadow-sm">
+            <div class="card-body">
+                <h5 class="card-title">@v.AdSoyad</h5>
+                <div class="mb-2">
+                    @foreach (var uzmanlik in v.UzmanlikAlani.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+                    {
+                        <span class="badge bg-info text-dark me-1">@uzmanlik</span>
+                    }
+                </div>
+                <p class="small mb-1">
+                    <strong>Hizmetler:</strong>
+                    @(v.Hizmetler.Any() ? string.Join(", ", v.Hizmetler.OrderBy(h => h.Ad).Select(h => h.Ad)) : "-")
+                </p>
+                <p class="small mb-0">
+                    <strong>Çalışma günleri:</strong>
+                    @(gunler.Any() ? string.Join(", ", gunler.Select(GunYardimci.Ad)) : "Tanımlanmadı")
+                </p>
+            </div>
+            <div class="card-footer bg-white">
+                <a asp-action="Details" asp-route-id="@v.Id" class="btn btn-sm btn-outline-secondary">Detay</a>
+                @if (admin)
+                {
+                    <a asp-action="Edit" asp-route-id="@v.Id" class="btn btn-sm btn-outline-primary">Düzenle</a>
+                    <a asp-action="Musaitlik" asp-route-id="@v.Id" class="btn btn-sm btn-outline-success">Saatler</a>
+                    <a asp-action="Delete" asp-route-id="@v.Id" class="btn btn-sm btn-outline-danger">Sil</a>
+                }
+            </div>
+        </div>
+    </div>
+}
+</div>

@@ -1,0 +1,30 @@
+@model Veteriner
+@{
+    ViewData["Title"] = "Veteriner Sil";
+    var randevuSayisi = (int)(ViewBag.RandevuSayisi ?? 0);
+}
+
+<h1>Veteriner Sil</h1>
+<hr />
+
+@if (randevuSayisi > 0)
+{
+    <div class="alert alert-warning">
+        Bu veterinere ait <strong>@randevuSayisi</strong> randevu var. Randevusu olan veteriner silinemez.
+    </div>
+}
+else
+{
+    <div class="alert alert-danger">
+        <strong>@Model.AdSoyad</strong> silinecek. Çalışma saatleri ve giriş hesabı da silinir. Emin misiniz?
+    </div>
+}
+
+<form asp-action="Delete">
+    <input type="hidden" asp-for="Id" />
+    @if (randevuSayisi == 0)
+    {
+        <button type="submit" class="btn btn-danger">Evet, Sil</button>
+    }
+    <a asp-action="Index" class="btn btn-outline-secondary">Vazgeç</a>
+</form>

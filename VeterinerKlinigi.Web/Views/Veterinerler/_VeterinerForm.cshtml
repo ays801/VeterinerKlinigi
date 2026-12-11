@@ -1,0 +1,70 @@
+@model VeterinerFormViewModel
+@{
+    var yeni = Model.Id == 0;
+}
+
+<div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+<h5 class="mt-2">Kişisel Bilgiler</h5>
+<div class="row">
+    <div class="col-md-6 mb-3">
+        <label asp-for="AdSoyad" class="form-label"></label>
+        <input asp-for="AdSoyad" class="form-control" placeholder="Dr. Ad Soyad" />
+        <span asp-validation-for="AdSoyad" class="text-danger"></span>
+    </div>
+    <div class="col-md-6 mb-3">
+        <label asp-for="Telefon" class="form-label"></label>
+        <input asp-for="Telefon" class="form-control" placeholder="05xx xxx xx xx" />
+        <span asp-validation-for="Telefon" class="text-danger"></span>
+    </div>
+</div>
+
+<h5 class="mt-2">Giriş Bilgileri</h5>
+<div class="row">
+    <div class="col-md-6 mb-3">
+        <label asp-for="Email" class="form-label"></label>
+        <input asp-for="Email" class="form-control" autocomplete="off" />
+        <span asp-validation-for="Email" class="text-danger"></span>
+    </div>
+    <div class="col-md-6 mb-3">
+        <label asp-for="Sifre" class="form-label"></label>
+        <input asp-for="Sifre" class="form-control" autocomplete="new-password" />
+        <div class="form-text">
+            @(yeni ? "Veteriner sisteme bu şifreyle giriş yapacak." : "Değiştirmek istemiyorsanız boş bırakın.")
+        </div>
+        <span asp-validation-for="Sifre" class="text-danger"></span>
+    </div>
+</div>
+
+<h5 class="mt-2">Uzmanlık Alanları</h5>
+<div class="mb-3">
+    @{ var u = 0; }
+    @foreach (var uzmanlik in VeterinerFormViewModel.UzmanlikSecenekleri)
+    {
+        <div class="form-check form-check-inline">
+            <input class="form-check-input" type="checkbox" name="SeciliUzmanliklar" value="@uzmanlik"
+                   id="uzmanlik@(u)" checked="@Model.SeciliUzmanliklar.Contains(uzmanlik)" />
+            <label class="form-check-label" for="uzmanlik@(u)">@uzmanlik</label>
+        </div>
+        u++;
+    }
+    <span asp-validation-for="SeciliUzmanliklar" class="text-danger d-block"></span>
+</div>
+
+<h5 class="mt-2">Verebildiği Hizmetler</h5>
+<div class="mb-3">
+    @if (!Model.TumHizmetler.Any())
+    {
+        <p class="text-muted">Önce <a asp-controller="Hizmetler" asp-action="Create">hizmet ekleyin</a>.</p>
+    }
+    @foreach (var hizmet in Model.TumHizmetler)
+    {
+        <div class="form-check">
+            <input class="form-check-input" type="checkbox" name="SeciliHizmetIdleri" value="@hizmet.Id"
+                   id="hizmet@(hizmet.Id)" checked="@Model.SeciliHizmetIdleri.Contains(hizmet.Id)" />
+            <label class="form-check-label" for="hizmet@(hizmet.Id)">
+                @hizmet.Ad <span class="text-muted small">(@hizmet.SureDakika dk – @hizmet.Ucret.ToString("N2") ₺)</span>
+            </label>
+        </div>
+    }
+</div>

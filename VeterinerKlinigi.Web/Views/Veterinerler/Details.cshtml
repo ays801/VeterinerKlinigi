@@ -1,0 +1,79 @@
+@model Veteriner
+@{
+    ViewData["Title"] = Model.AdSoyad;
+    var admin = User.IsInRole(Roller.Admin);
+}
+
+<h1>@Model.AdSoyad</h1>
+<hr />
+<div class="row">
+    <div class="col-lg-6">
+        <dl class="row">
+            <dt class="col-sm-4">@Html.DisplayNameFor(m => m.UzmanlikAlani)</dt>
+            <dd class="col-sm-8">
+                @foreach (var uzmanlik in Model.UzmanlikAlani.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+                {
+                    <span class="badge bg-info text-dark me-1">@uzmanlik</span>
+                }
+            </dd>
+
+            <dt class="col-sm-4">Telefon</dt>
+            <dd class="col-sm-8">@(Model.Telefon ?? "-")</dd>
+
+            @if (admin)
+            {
+                <dt class="col-sm-4">Giriş E-postası</dt>
+                <dd class="col-sm-8">@(ViewBag.Email ?? "Hesap yok")</dd>
+            }
+
+            <dt class="col-sm-4">Hizmetler</dt>
+            <dd class="col-sm-8">
+                @if (Model.Hizmetler.Any())
+                {
+                    <ul class="mb-0 ps-3">
+                        @foreach (var h in Model.Hizmetler.OrderBy(h => h.Ad))
+                        {
+                            <li>@h.Ad <span class="text-muted small">(@h.SureDakika dk)</span></li>
+                        }
+                    </ul>
+                }
+                else
+                {
+                    <span class="text-muted">Atanmış hizmet yok.</span>
+                }
+            </dd>
+        </dl>
+    </div>
+
+    <div class="col-lg-6">
+        <h5>Haftalık Çalışma Saatleri</h5>
+        <table class="table table-sm">
+            <tbody>
+            @foreach (var gun in GunYardimci.Hafta)
+            {
+                var dilimler = Model.MusaitlikSaatleri.Where(m => m.Gun == gun).OrderBy(m => m.BaslangicSaati).ToList();
+                <tr>
+                    <td class="fw-semibold" style="width:40%">@GunYardimci.Ad(gun)</td>
+                    <td>
+                        @if (dilimler.Any())
+                        {
+                            @(string.Join(", ", dilimler.Select(d => d.BaslangicSaati.ToString("HH:mm") + " – " + d.BitisSaati.ToString("HH:mm"))))
+                        }
+                        else
+                        {
+                            <span class="text-muted">Çalışmıyor</span>
+                        }
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@if (admin)
+{
+    <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-primary">Düzenle</a>
+    <a asp-action="Musaitlik" asp-route-id="@Model.Id" class="btn btn-outline-success">Çalışma Saatleri</a>
+}
+<a asp-action="Index" class="btn btn-outline-secondary">Listeye Dön</a>
