@@ -29,6 +29,18 @@
                         <li class="nav-item">
                             <a class="nav-link text-dark" asp-area="" asp-controller="Veterinerler" asp-action="Index">Veterinerler</a>
                         </li>
+                        @if (User.IsInRole(Roller.Uye))
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link text-dark" asp-area="" asp-controller="EvcilHayvanlar" asp-action="Index">Evcil Hayvanlarım</a>
+                            </li>
+                        }
+                        else if (User.IsInRole(Roller.Admin) || User.IsInRole(Roller.Veteriner))
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link text-dark" asp-area="" asp-controller="EvcilHayvanlar" asp-action="Index">Evcil Hayvanlar</a>
+                            </li>
+                        }
                         @if (User.IsInRole(Roller.Admin))
                         {
                             <li class="nav-item">

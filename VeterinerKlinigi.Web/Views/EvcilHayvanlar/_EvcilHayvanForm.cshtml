@@ -1,0 +1,67 @@
+@model EvcilHayvanFormViewModel
+
+<div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+@if (User.IsInRole(Roller.Admin))
+{
+    <div class="mb-3">
+        <label asp-for="SahipId" class="form-label"></label>
+        <select asp-for="SahipId" asp-items="Model.Sahipler" class="form-select">
+            <option value="">-- Hayvan sahibini seçin --</option>
+        </select>
+        <span asp-validation-for="SahipId" class="text-danger"></span>
+    </div>
+}
+
+<div class="row">
+    <div class="col-md-6 mb-3">
+        <label asp-for="Ad" class="form-label"></label>
+        <input asp-for="Ad" class="form-control" placeholder="Örn. Pamuk" />
+        <span asp-validation-for="Ad" class="text-danger"></span>
+    </div>
+    <div class="col-md-6 mb-3">
+        <label asp-for="Tur" class="form-label"></label>
+        <select asp-for="Tur" class="form-select">
+            <option value="">-- Seçin --</option>
+            @foreach (var tur in EvcilHayvanFormViewModel.TurSecenekleri)
+            {
+                <option value="@tur">@HayvanYardimci.Emoji(tur) @tur</option>
+            }
+        </select>
+        <span asp-validation-for="Tur" class="text-danger"></span>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-4 mb-3">
+        <label asp-for="Irk" class="form-label"></label>
+        <input asp-for="Irk" class="form-control" placeholder="Örn. Tekir" />
+        <span asp-validation-for="Irk" class="text-danger"></span>
+    </div>
+    <div class="col-md-4 mb-3">
+        <label asp-for="DogumTarihi" class="form-label"></label>
+        <input asp-for="DogumTarihi" class="form-control" type="date" asp-format="{0:yyyy-MM-dd}" />
+        <span asp-validation-for="DogumTarihi" class="text-danger"></span>
+    </div>
+    <div class="col-md-4 mb-3">
+        <label asp-for="Kilo" class="form-label"></label>
+        <input asp-for="Kilo" class="form-control" type="number" step="0.01" min="0.01" max="500" />
+        <span asp-validation-for="Kilo" class="text-danger"></span>
+    </div>
+</div>
+
+<div class="mb-3">
+    <label asp-for="Fotograf" class="form-label">Fotoğraf <span class="text-muted small">(isteğe bağlı, en fazla 2 MB)</span></label>
+    @if (!string.IsNullOrEmpty(Model.MevcutFotograf))
+    {
+        <div class="d-flex align-items-center gap-3 mb-2">
+            <img src="@Model.MevcutFotograf" alt="Mevcut fotoğraf" class="rounded" style="width:80px;height:80px;object-fit:cover" />
+            <div class="form-check">
+                <input asp-for="FotografiKaldir" class="form-check-input" />
+                <label asp-for="FotografiKaldir" class="form-check-label"></label>
+            </div>
+        </div>
+    }
+    <input asp-for="Fotograf" type="file" class="form-control" accept=".jpg,.jpeg,.png,.webp" />
+    <span asp-validation-for="Fotograf" class="text-danger"></span>
+</div>

@@ -1,0 +1,36 @@
+@model EvcilHayvan
+@{
+    ViewData["Title"] = "Evcil Hayvanı Sil";
+    var randevuSayisi = (int)(ViewBag.RandevuSayisi ?? 0);
+    var asiSayisi = (int)(ViewBag.AsiSayisi ?? 0);
+}
+
+<h1>Evcil Hayvanı Sil</h1>
+<hr />
+
+@if (randevuSayisi > 0)
+{
+    <div class="alert alert-warning">
+        <strong>@Model.Ad</strong> için <strong>@randevuSayisi</strong> randevu kaydı var. Randevusu olan hayvan silinemez.
+    </div>
+}
+else
+{
+    <div class="alert alert-danger">
+        <strong>@Model.Ad</strong> silinecek.
+        @if (asiSayisi > 0)
+        {
+            <span>Bu hayvana ait <strong>@asiSayisi</strong> aşı kaydı da silinecek.</span>
+        }
+        Emin misiniz?
+    </div>
+}
+
+<form asp-action="Delete">
+    <input type="hidden" asp-for="Id" />
+    @if (randevuSayisi == 0)
+    {
+        <button type="submit" class="btn btn-danger">Evet, Sil</button>
+    }
+    <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-outline-secondary">Vazgeç</a>
+</form>

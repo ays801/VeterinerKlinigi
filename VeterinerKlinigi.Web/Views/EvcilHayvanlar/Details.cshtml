@@ -1,0 +1,89 @@
+@model EvcilHayvan
+@{
+    ViewData["Title"] = Model.Ad;
+    var duzenleyebilir = (bool)(ViewBag.Duzenleyebilir ?? false);
+    var asilar = Model.AsiKayitlari.OrderByDescending(a => a.YapildigiTarih).ToList();
+}
+
+<partial name="_Mesajlar" />
+
+<div class="row g-4">
+    <div class="col-md-4">
+        @if (!string.IsNullOrEmpty(Model.FotografYolu))
+        {
+            <img src="@Model.FotografYolu" alt="@Model.Ad" class="img-fluid rounded shadow-sm w-100" style="max-height:300px;object-fit:cover" />
+        }
+        else
+        {
+            <div class="bg-light rounded d-flex align-items-center justify-content-center" style="height:240px;font-size:6rem">
+                @HayvanYardimci.Emoji(Model.Tur)
+            </div>
+        }
+    </div>
+    <div class="col-md-8">
+        <h1>@Model.Ad</h1>
+        <dl class="row">
+            <dt class="col-sm-4">@Html.DisplayNameFor(m => m.Tur)</dt>
+            <dd class="col-sm-8">@Model.Tur</dd>
+            <dt class="col-sm-4">@Html.DisplayNameFor(m => m.Irk)</dt>
+            <dd class="col-sm-8">@(Model.Irk ?? "-")</dd>
+            <dt class="col-sm-4">@Html.DisplayNameFor(m => m.DogumTarihi)</dt>
+            <dd class="col-sm-8">@Model.DogumTarihi.ToString("dd.MM.yyyy") (@HayvanYardimci.Yas(Model.DogumTarihi))</dd>
+            <dt class="col-sm-4">@Html.DisplayNameFor(m => m.Kilo)</dt>
+            <dd class="col-sm-8">@Model.Kilo.ToString("0.##") kg</dd>
+            @if (User.PersonelMi())
+            {
+                <dt class="col-sm-4">Sahibi</dt>
+                <dd class="col-sm-8">@(ViewBag.SahipEposta ?? "-")</dd>
+            }
+        </dl>
+        @if (duzenleyebilir)
+        {
+            <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-primary">Düzenle</a>
+            <a asp-action="Delete" asp-route-id="@Model.Id" class="btn btn-outline-danger">Sil</a>
+        }
+        <a asp-action="Index" class="btn btn-outline-secondary">Listeye Dön</a>
+    </div>
+</div>
+
+<hr class="my-4" />
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h3 class="mb-0">💉 Aşı Kayıtları</h3>
+    <a asp-controller="AsiKayitlari" asp-action="Create" asp-route-hayvanId="@Model.Id" class="btn btn-success">+ Aşı Ekle</a>
+</div>
+
+@if (!asilar.Any())
+{
+    <div class="alert alert-secondary">Henüz aşı kaydı yok.</div>
+}
+else
+{
+    <table class="table table-hover align-middle">
+        <thead class="table-light">
+            <tr>
+                <th>Aşı</th>
+                <th>Yapıldığı Tarih</th>
+                <th>Sonraki Doz</th>
+                <th>Durum</th>
+                <th class="text-end">İşlemler</th>
+            </tr>
+        </thead>
+        <tbody>
+        @foreach (var a in asilar)
+        {
+            var durum = HayvanYardimci.AsiDurumu(a.SonrakiDozTarihi);
+            <tr>
+                <td class="fw-semibold">@a.AsiAdi</td>
+                <td>@a.YapildigiTarih.ToString("dd.MM.yyyy")</td>
+                <td>@(a.SonrakiDozTarihi?.ToString("dd.MM.yyyy") ?? "-")</td>
+                <td><span class="badge bg-@(durum.Renk) @(durum.Renk == "warning" ? "text-dark" : "")">@durum.Metin</span></td>
+                <td class="text-end">
+                    <a asp-controller="AsiKayitlari" asp-action="Edit" asp-route-id="@a.Id" class="btn btn-sm btn-outline-primary">Düzenle</a>
+                    <a asp-controller="AsiKayitlari" asp-action="Delete" asp-route-id="@a.Id" class="btn btn-sm btn-outline-danger">Sil</a>
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table>
+}

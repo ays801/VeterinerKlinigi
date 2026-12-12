@@ -1,0 +1,80 @@
+@model IEnumerable<EvcilHayvan>
+@{
+    var personel = User.PersonelMi();
+    ViewData["Title"] = personel ? "Evcil Hayvanlar" : "Evcil Hayvanlarım";
+    var sahipler = ViewBag.Sahipler as Dictionary<string, string>;
+    var bugun = HayvanYardimci.Bugun;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1>@ViewData["Title"]</h1>
+    @if (User.IsInRole(Roller.Admin) || User.IsInRole(Roller.Uye))
+    {
+        <a asp-action="Create" class="btn btn-primary">+ Evcil Hayvan Ekle</a>
+    }
+</div>
+
+<partial name="_Mesajlar" />
+
+<form method="get" class="row g-2 mb-4">
+    <div class="col-sm-8 col-md-6">
+        <input type="search" name="ara" value="@ViewBag.Ara" class="form-control" placeholder="Ad, tür veya ırka göre ara..." />
+    </div>
+    <div class="col-auto">
+        <button type="submit" class="btn btn-outline-primary">Ara</button>
+        @if (!string.IsNullOrEmpty(ViewBag.Ara as string))
+        {
+            <a asp-action="Index" class="btn btn-link">Temizle</a>
+        }
+    </div>
+</form>
+
+@if (!Model.Any())
+{
+    <div class="alert alert-secondary">
+        @(string.IsNullOrEmpty(ViewBag.Ara as string) ? "Henüz kayıtlı evcil hayvan yok." : "Aramaya uygun evcil hayvan bulunamadı.")
+    </div>
+}
+
+<div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-4">
+@foreach (var h in Model)
+{
+    var yaklasan = h.AsiKayitlari
+        .Where(a => a.SonrakiDozTarihi != null)
+        .OrderBy(a => a.SonrakiDozTarihi)
+        .FirstOrDefault(a => a.SonrakiDozTarihi >= bugun.AddDays(-365));
+    <div class="col">
+        <div class="card h-100 shadow-sm">
+            @if (!string.IsNullOrEmpty(h.FotografYolu))
+            {
+                <img src="@h.FotografYolu" class="card-img-top" alt="@h.Ad" style="height:180px;object-fit:cover" />
+            }
+            else
+            {
+                <div class="card-img-top bg-light d-flex align-items-center justify-content-center" style="height:180px;font-size:4rem">
+                    @HayvanYardimci.Emoji(h.Tur)
+                </div>
+            }
+            <div class="card-body">
+                <h5 class="card-title mb-1">@h.Ad</h5>
+                <p class="text-muted mb-2">@(h.Tur + (string.IsNullOrEmpty(h.Irk) ? "" : " – " + h.Irk))</p>
+                <p class="small mb-1">@HayvanYardimci.Yas(h.DogumTarihi) · @h.Kilo.ToString("0.##") kg</p>
+                @if (personel && sahipler != null)
+                {
+                    <p class="small mb-1"><strong>Sahibi:</strong> @(sahipler.GetValueOrDefault(h.SahipId) ?? "-")</p>
+                }
+                @if (yaklasan != null)
+                {
+                    var durum = HayvanYardimci.AsiDurumu(yaklasan.SonrakiDozTarihi);
+                    <span class="badge bg-@(durum.Renk) @(durum.Renk == "warning" ? "text-dark" : "")">
+                        @yaklasan.AsiAdi: @(yaklasan.SonrakiDozTarihi?.ToString("dd.MM.yyyy")) (@durum.Metin)
+                    </span>
+                }
+            </div>
+            <div class="card-footer bg-white">
+                <a asp-action="Details" asp-route-id="@h.Id" class="btn btn-sm btn-outline-primary">Detay ve Aşılar</a>
+            </div>
+        </div>
+    </div>
+}
+</div>

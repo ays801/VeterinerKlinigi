@@ -72,6 +72,7 @@ var yerellestirme = new RequestLocalizationOptions
 };
 yerellestirme.RequestCultureProviders.Clear();   // tarayıcı dili ne olursa olsun bu kültür kullanılsın
 app.UseRequestLocalization(yerellestirme);
+app.UseStaticFiles();   // çalışırken yüklenen fotoğraflar (wwwroot/uploads) için
 app.UseRouting();
 
 app.UseAuthorization();
