@@ -19,7 +19,7 @@
     <dd class="col-sm-9">
         @if (Model.Veterinerler.Any())
         {
-            @foreach (var v in Model.Veterinerler.OrderBy(v => v.AdSoyad))
+            foreach (var v in Model.Veterinerler.OrderBy(v => v.AdSoyad))
             {
                 <a asp-controller="Veterinerler" asp-action="Details" asp-route-id="@v.Id" class="me-2">@v.AdSoyad</a>
             }

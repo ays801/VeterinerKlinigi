@@ -39,6 +39,7 @@
         </dl>
         @if (duzenleyebilir)
         {
+            <a asp-controller="Randevular" asp-action="Yeni" asp-route-EvcilHayvanId="@Model.Id" class="btn btn-success">📅 Randevu Al</a>
             <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-primary">Düzenle</a>
             <a asp-action="Delete" asp-route-id="@Model.Id" class="btn btn-outline-danger">Sil</a>
         }
