@@ -23,18 +23,124 @@ public class RandevularController : Controller
         _context = context;
     }
 
-    // GET: /Randevular
-    public async Task<IActionResult> Index()
+    private static readonly RandevuDurumu[] AktifDurumlar = { RandevuDurumu.Bekliyor, RandevuDurumu.Onaylandi };
+
+    // GET: /Randevular?filtre=bekleyen
+    public async Task<IActionResult> Index(string filtre = "yaklasan")
+    {
+        if (!RandevuListeViewModel.Filtreler.Any(f => f.Kod == filtre)) filtre = "yaklasan";
+
+        var kullanici = KullaniciBaglami.Olustur(User);
+        var temel = _randevuService.GorulebilirRandevular(kullanici);
+        var simdi = DateTime.Now;
+
+        // LINQ ile filtreleme
+        IQueryable<Randevu> Filtrele(string f) => f switch
+        {
+            "bekleyen" => temel.Where(r => r.Durum == RandevuDurumu.Bekliyor),
+            "gecmis" => temel.Where(r => r.BaslangicZamani < simdi || !AktifDurumlar.Contains(r.Durum)),
+            "tumu" => temel,
+            _ => temel.Where(r => r.BaslangicZamani >= simdi && AktifDurumlar.Contains(r.Durum))
+        };
+
+        IQueryable<Randevu> sorgu = Filtrele(filtre)
+            .Include(r => r.EvcilHayvan)
+            .Include(r => r.Hizmet)
+            .Include(r => r.Veteriner);
+        sorgu = filtre is "gecmis" or "tumu"
+            ? sorgu.OrderByDescending(r => r.BaslangicZamani)
+            : sorgu.OrderBy(r => r.BaslangicZamani);
+
+        var model = new RandevuListeViewModel
+        {
+            Filtre = filtre,
+            Randevular = await sorgu.AsNoTracking().ToListAsync()
+        };
+        foreach (var (kod, _) in RandevuListeViewModel.Filtreler)
+            model.Sayilar[kod] = await Filtrele(kod).CountAsync();
+
+        if (User.PersonelMi())
+        {
+            var sahipIdleri = model.Randevular.Select(r => r.EvcilHayvan.SahipId).Distinct().ToList();
+            model.Sahipler = await _context.Users
+                .Where(u => sahipIdleri.Contains(u.Id))
+                .ToDictionaryAsync(u => u.Id, u => u.Email ?? "-");
+        }
+
+        return View(model);
+    }
+
+    // GET: /Randevular/Detay/5
+    public async Task<IActionResult> Detay(int id)
     {
         var kullanici = KullaniciBaglami.Olustur(User);
-        var randevular = await _randevuService.GorulebilirRandevular(kullanici)
+
+        // Sadece görebileceği randevulardan aranır; başkasınınki 404 döner
+        var randevu = await _randevuService.GorulebilirRandevular(kullanici)
             .Include(r => r.EvcilHayvan)
             .Include(r => r.Hizmet)
             .Include(r => r.Veteriner)
-            .OrderByDescending(r => r.BaslangicZamani)
             .AsNoTracking()
-            .ToListAsync();
-        return View(randevular);
+            .FirstOrDefaultAsync(r => r.Id == id);
+        if (randevu == null) return NotFound();
+
+        var model = new RandevuDetayViewModel
+        {
+            Randevu = randevu,
+            Islemler = _randevuService.IzinliIslemler(kullanici, randevu)
+        };
+        if (User.PersonelMi())
+            model.SahipEposta = (await _context.Users.FindAsync(randevu.EvcilHayvan.SahipId))?.Email;
+
+        return View(model);
+    }
+
+    // ==================== DURUM İŞLEMLERİ (hepsi servise gider) ====================
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public Task<IActionResult> Onayla(int id, string? donus) =>
+        DurumDegistirAsync(id, RandevuDurumu.Onaylandi, "Randevu onaylandı.", donus);
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public Task<IActionResult> Reddet(int id, string? donus) =>
+        DurumDegistirAsync(id, RandevuDurumu.Reddedildi, "Randevu reddedildi.", donus);
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public Task<IActionResult> Tamamla(int id, string? donus) =>
+        DurumDegistirAsync(id, RandevuDurumu.Tamamlandi, "Randevu tamamlandı olarak işaretlendi.", donus);
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public Task<IActionResult> Iptal(int id, string? donus) =>
+        DurumDegistirAsync(id, RandevuDurumu.IptalEdildi, "Randevu iptal edildi.", donus);
+
+    // POST: /Randevular/MuayeneNotu/5
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> MuayeneNotu(int id, string? muayeneNotu)
+    {
+        var sonuc = await _randevuService.MuayeneNotuKaydetAsync(KullaniciBaglami.Olustur(User), id, muayeneNotu ?? string.Empty);
+        if (sonuc.HataTuru == HataTuru.Bulunamadi) return NotFound();
+
+        if (sonuc.Basarili) TempData["Basari"] = "Muayene notu kaydedildi, randevu tamamlandı.";
+        else TempData["Hata"] = sonuc.Hata;
+        return RedirectToAction(nameof(Detay), new { id });
+    }
+
+    private async Task<IActionResult> DurumDegistirAsync(int id, RandevuDurumu yeniDurum, string basariMesaji, string? donus)
+    {
+        var sonuc = await _randevuService.DurumDegistirAsync(KullaniciBaglami.Olustur(User), id, yeniDurum);
+        if (sonuc.HataTuru == HataTuru.Bulunamadi) return NotFound();
+
+        if (sonuc.Basarili) TempData["Basari"] = basariMesaji;
+        else TempData["Hata"] = sonuc.Hata;
+
+        // Listeden gelindiyse listeye dön (sadece site içi adreslere)
+        if (!string.IsNullOrEmpty(donus) && Url.IsLocalUrl(donus)) return LocalRedirect(donus);
+        return RedirectToAction(nameof(Detay), new { id });
     }
 
     // GET: /Randevular/Yeni?EvcilHayvanId=1&HizmetId=2&Tarih=2026-12-14

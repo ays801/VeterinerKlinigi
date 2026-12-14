@@ -202,6 +202,25 @@ public class RandevuService : IRandevuService
 
     // ==================== DURUM DEĞİŞİKLİKLERİ ====================
 
+    // Ekrandaki butonlar bu metoda göre gösterilir; asıl kontrol aşağıdaki metotlarda tekrar yapılır
+    public RandevuIslemleri IzinliIslemler(KullaniciBaglami kullanici, Randevu randevu)
+    {
+        var simdi = DateTime.Now;
+        var ilgiliHekim = kullanici.AdminMi ||
+                          (kullanici.VeterinerMi && randevu.Veteriner.KullaniciId == kullanici.KullaniciId);
+        var sahibi = randevu.EvcilHayvan.SahipId == kullanici.KullaniciId;
+        var aktif = AktifDurumlar.Contains(randevu.Durum);
+        var gunuGeldi = randevu.BaslangicZamani.Date <= simdi.Date;
+
+        return new RandevuIslemleri(
+            Onaylayabilir: ilgiliHekim && randevu.Durum == RandevuDurumu.Bekliyor && randevu.BaslangicZamani > simdi,
+            Reddedebilir: ilgiliHekim && randevu.Durum == RandevuDurumu.Bekliyor,
+            Tamamlayabilir: ilgiliHekim && randevu.Durum == RandevuDurumu.Onaylandi && gunuGeldi,
+            IptalEdebilir: (sahibi || kullanici.AdminMi) && aktif && randevu.BaslangicZamani > simdi,
+            NotGirebilir: ilgiliHekim && gunuGeldi &&
+                          (randevu.Durum == RandevuDurumu.Onaylandi || randevu.Durum == RandevuDurumu.Tamamlandi));
+    }
+
     public async Task<IslemSonucu> DurumDegistirAsync(KullaniciBaglami kullanici, int randevuId, RandevuDurumu yeniDurum)
     {
         var randevu = await _db.Randevular

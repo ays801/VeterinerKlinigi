@@ -1,4 +1,6 @@
-﻿<!DOCTYPE html>
+﻿@using Microsoft.EntityFrameworkCore
+@inject IRandevuService RandevuService
+<!DOCTYPE html>
 <html lang="tr">
 <head>
     <meta charset="utf-8" />
@@ -44,7 +46,18 @@
                                 <a class="nav-link text-dark" asp-area="" asp-controller="EvcilHayvanlar" asp-action="Index">Evcil Hayvanlar</a>
                             </li>
                             <li class="nav-item">
-                                <a class="nav-link text-dark" asp-area="" asp-controller="Randevular" asp-action="Index">Randevular</a>
+                                <a class="nav-link text-dark" asp-area="" asp-controller="Randevular" asp-action="Index" asp-route-filtre="bekleyen">
+                                    Randevular
+                                    @{
+                                        var bekleyenSayisi = await RandevuService
+                                            .GorulebilirRandevular(KullaniciBaglami.Olustur(User))
+                                            .CountAsync(r => r.Durum == RandevuDurumu.Bekliyor);
+                                    }
+                                    @if (bekleyenSayisi > 0)
+                                    {
+                                        <span class="badge rounded-pill bg-danger" title="Onay bekleyen">@bekleyenSayisi</span>
+                                    }
+                                </a>
                             </li>
                         }
                         @if (User.IsInRole(Roller.Admin))

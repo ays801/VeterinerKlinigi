@@ -1,0 +1,133 @@
+@model RandevuDetayViewModel
+@{
+    var r = Model.Randevu;
+    var islem = Model.Islemler;
+    ViewData["Title"] = "Randevu Detayı";
+}
+
+<partial name="_Mesajlar" />
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="mb-0">Randevu #@r.Id</h1>
+    <h4 class="mb-0"><partial name="_DurumRozeti" model="r.Durum" /></h4>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <dl class="row mb-0">
+                    <dt class="col-sm-4">Tarih</dt>
+                    <dd class="col-sm-8">@r.BaslangicZamani.ToString("dd.MM.yyyy") @GunYardimci.Ad(r.BaslangicZamani.DayOfWeek)</dd>
+
+                    <dt class="col-sm-4">Saat</dt>
+                    <dd class="col-sm-8">@r.BaslangicZamani.ToString("HH:mm") – @r.BitisZamani.ToString("HH:mm") (@r.SureDakika dk)</dd>
+
+                    <dt class="col-sm-4">Evcil Hayvan</dt>
+                    <dd class="col-sm-8">
+                        <a asp-controller="EvcilHayvanlar" asp-action="Details" asp-route-id="@r.EvcilHayvanId">
+                            @HayvanYardimci.Emoji(r.EvcilHayvan.Tur) @r.EvcilHayvan.Ad
+                        </a>
+                        <span class="text-muted">(@r.EvcilHayvan.Tur)</span>
+                    </dd>
+
+                    @if (Model.SahipEposta != null)
+                    {
+                        <dt class="col-sm-4">Sahibi</dt>
+                        <dd class="col-sm-8">@Model.SahipEposta</dd>
+                    }
+
+                    <dt class="col-sm-4">Hizmet</dt>
+                    <dd class="col-sm-8">@r.Hizmet.Ad</dd>
+
+                    <dt class="col-sm-4">Veteriner</dt>
+                    <dd class="col-sm-8">
+                        <a asp-controller="Veterinerler" asp-action="Details" asp-route-id="@r.VeterinerId">@r.Veteriner.AdSoyad</a>
+                    </dd>
+
+                    <dt class="col-sm-4">Ücret</dt>
+                    <dd class="col-sm-8">@r.Ucret.ToString("N2") ₺</dd>
+
+                    <dt class="col-sm-4">Talep Tarihi</dt>
+                    <dd class="col-sm-8">@r.OlusturmaTarihi.ToString("dd.MM.yyyy HH:mm")</dd>
+                </dl>
+            </div>
+        </div>
+
+        <div class="card shadow-sm mt-4">
+            <div class="card-body">
+                <h5 class="card-title">🩺 Muayene Notu</h5>
+                @if (islem.NotGirebilir)
+                {
+                    <form asp-action="MuayeneNotu" asp-route-id="@r.Id" method="post">
+                        <textarea name="muayeneNotu" class="form-control mb-2" rows="5" maxlength="2000" required
+                                  placeholder="Bulgular, uygulanan tedavi, öneriler...">@r.MuayeneNotu</textarea>
+                        <button type="submit" class="btn btn-primary">Notu Kaydet</button>
+                        <span class="form-text ms-2">Not kaydedilince randevu "Tamamlandı" olur.</span>
+                    </form>
+                }
+                else if (User.PersonelMi() && r.Durum == RandevuDurumu.Onaylandi && r.BaslangicZamani.Date > DateTime.Today)
+                {
+                    <div class="alert alert-info mb-0">
+                        Muayene notu randevu günü (<strong>@r.BaslangicZamani.ToString("dd.MM.yyyy")</strong>) girilebilir.
+                    </div>
+                }
+                else if (User.PersonelMi() && r.Durum == RandevuDurumu.Bekliyor)
+                {
+                    <div class="alert alert-info mb-0">Muayene notu girebilmek için önce randevuyu onaylayın.</div>
+                }
+                else if (!string.IsNullOrWhiteSpace(r.MuayeneNotu))
+                {
+                    <p class="mb-0" style="white-space:pre-line">@r.MuayeneNotu</p>
+                }
+                else
+                {
+                    <p class="text-muted mb-0">Henüz muayene notu girilmedi.</p>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <h5 class="card-title">İşlemler</h5>
+                @if (!islem.HerhangiBiri)
+                {
+                    <p class="text-muted">Bu randevu için yapabileceğiniz bir işlem yok.</p>
+                }
+                <div class="d-grid gap-2">
+                    @if (islem.Onaylayabilir)
+                    {
+                        <form asp-action="Onayla" asp-route-id="@r.Id" method="post" class="d-grid">
+                            <button type="submit" class="btn btn-success">✓ Onayla</button>
+                        </form>
+                    }
+                    @if (islem.Reddedebilir)
+                    {
+                        <form asp-action="Reddet" asp-route-id="@r.Id" method="post" class="d-grid">
+                            <button type="submit" class="btn btn-outline-danger" onclick="return confirm('Randevu reddedilsin mi?')">✕ Reddet</button>
+                        </form>
+                    }
+                    @if (islem.Tamamlayabilir)
+                    {
+                        <form asp-action="Tamamla" asp-route-id="@r.Id" method="post" class="d-grid">
+                            <button type="submit" class="btn btn-primary">Tamamlandı Olarak İşaretle</button>
+                        </form>
+                    }
+                    @if (islem.IptalEdebilir)
+                    {
+                        <form asp-action="Iptal" asp-route-id="@r.Id" method="post" class="d-grid">
+                            <button type="submit" class="btn btn-outline-secondary" onclick="return confirm('Randevu iptal edilsin mi?')">Randevuyu İptal Et</button>
+                        </form>
+                    }
+                </div>
+                @if (r.Durum == RandevuDurumu.Bekliyor && !islem.Onaylayabilir && !User.PersonelMi())
+                {
+                    <p class="small text-muted mt-3 mb-0">Randevunuz veterinerin onayını bekliyor.</p>
+                }
+            </div>
+        </div>
+        <a asp-action="Index" class="btn btn-outline-secondary mt-3">Randevulara Dön</a>
+    </div>
+</div>

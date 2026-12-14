@@ -1,0 +1,5 @@
+@model RandevuDurumu
+@{
+    var d = RandevuYardimci.Durum(Model);
+}
+<span class="badge bg-@(d.Renk) @(d.Renk == "warning" ? "text-dark" : "")">@d.Metin</span>

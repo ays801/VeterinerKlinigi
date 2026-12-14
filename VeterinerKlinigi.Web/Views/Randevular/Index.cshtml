@@ -1,7 +1,10 @@
-@model IEnumerable<Randevu>
+@model RandevuListeViewModel
+@inject IRandevuService RandevuService
 @{
     var personel = User.PersonelMi();
     ViewData["Title"] = personel ? "Randevular" : "Randevularım";
+    var kullanici = KullaniciBaglami.Olustur(User);
+    var donus = Context.Request.Path + Context.Request.QueryString;
 }
 
 <div class="d-flex justify-content-between align-items-center mb-3">
@@ -14,39 +17,73 @@
 
 <partial name="_Mesajlar" />
 
-@if (!Model.Any())
+<ul class="nav nav-pills mb-3">
+    @foreach (var (kod, ad) in RandevuListeViewModel.Filtreler)
+    {
+        <li class="nav-item">
+            <a class="nav-link @(Model.Filtre == kod ? "active" : "")" asp-action="Index" asp-route-filtre="@kod">
+                @ad <span class="badge @(Model.Filtre == kod ? "bg-light text-dark" : "bg-secondary")">@Model.Sayilar.GetValueOrDefault(kod)</span>
+            </a>
+        </li>
+    }
+</ul>
+
+@if (!Model.Randevular.Any())
 {
-    <div class="alert alert-secondary">Henüz randevu yok.</div>
+    <div class="alert alert-secondary">Bu listede randevu yok.</div>
 }
 else
 {
+    <div class="table-responsive">
     <table class="table table-hover align-middle">
         <thead class="table-light">
             <tr>
                 <th>Tarih / Saat</th>
                 <th>Evcil Hayvan</th>
+                @if (personel) { <th>Sahibi</th> }
                 <th>Hizmet</th>
                 <th>Veteriner</th>
                 <th class="text-end">Ücret</th>
                 <th>Durum</th>
+                <th class="text-end">İşlemler</th>
             </tr>
         </thead>
         <tbody>
-        @foreach (var r in Model)
+        @foreach (var r in Model.Randevular)
         {
-            var durum = RandevuYardimci.Durum(r.Durum);
+            var islem = RandevuService.IzinliIslemler(kullanici, r);
             <tr>
                 <td>
                     @r.BaslangicZamani.ToString("dd.MM.yyyy") <span class="text-muted">@GunYardimci.Ad(r.BaslangicZamani.DayOfWeek)</span><br />
                     <strong>@r.BaslangicZamani.ToString("HH:mm") – @r.BitisZamani.ToString("HH:mm")</strong>
                 </td>
                 <td>@HayvanYardimci.Emoji(r.EvcilHayvan.Tur) @r.EvcilHayvan.Ad</td>
+                @if (personel) { <td class="small">@(Model.Sahipler.GetValueOrDefault(r.EvcilHayvan.SahipId) ?? "-")</td> }
                 <td>@r.Hizmet.Ad <span class="text-muted small">(@r.SureDakika dk)</span></td>
                 <td>@r.Veteriner.AdSoyad</td>
                 <td class="text-end">@r.Ucret.ToString("N2") ₺</td>
-                <td><span class="badge bg-@(durum.Renk) @(durum.Renk == "warning" ? "text-dark" : "")">@durum.Metin</span></td>
+                <td><partial name="_DurumRozeti" model="r.Durum" /></td>
+                <td class="text-end text-nowrap">
+                    @if (islem.Onaylayabilir)
+                    {
+                        <form asp-action="Onayla" asp-route-id="@r.Id" method="post" class="d-inline">
+                            <input type="hidden" name="donus" value="@donus" />
+                            <button type="submit" class="btn btn-sm btn-success" title="Onayla">✓</button>
+                        </form>
+                    }
+                    @if (islem.Reddedebilir)
+                    {
+                        <form asp-action="Reddet" asp-route-id="@r.Id" method="post" class="d-inline">
+                            <input type="hidden" name="donus" value="@donus" />
+                            <button type="submit" class="btn btn-sm btn-outline-danger" title="Reddet"
+                                    onclick="return confirm('Randevu reddedilsin mi?')">✕</button>
+                        </form>
+                    }
+                    <a asp-action="Detay" asp-route-id="@r.Id" class="btn btn-sm btn-outline-primary">Detay</a>
+                </td>
             </tr>
         }
         </tbody>
     </table>
+    </div>
 }

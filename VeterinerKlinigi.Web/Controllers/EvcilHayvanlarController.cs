@@ -68,6 +68,15 @@ public class EvcilHayvanlarController : Controller
             ViewBag.SahipEposta = (await _userManager.FindByIdAsync(hayvan.SahipId))?.Email;
         ViewBag.Duzenleyebilir = User.IsInRole(Roller.Admin) || hayvan.SahipId == User.KullaniciId();
 
+        // Randevu geçmişi ve muayene notları (hayvanı görebilen herkes görebilir)
+        ViewBag.Randevular = await _context.Randevular
+            .Include(r => r.Hizmet)
+            .Include(r => r.Veteriner)
+            .Where(r => r.EvcilHayvanId == hayvan.Id)
+            .OrderByDescending(r => r.BaslangicZamani)
+            .AsNoTracking()
+            .ToListAsync();
+
         return View(hayvan);
     }
 

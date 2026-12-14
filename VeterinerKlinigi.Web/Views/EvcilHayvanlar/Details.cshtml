@@ -49,6 +49,36 @@
 
 <hr class="my-4" />
 
+@{
+    var randevular = ViewBag.Randevular as List<Randevu> ?? new List<Randevu>();
+}
+<h3 class="mb-3">📅 Randevu Geçmişi</h3>
+@if (!randevular.Any())
+{
+    <div class="alert alert-secondary">Henüz randevu yok.</div>
+}
+else
+{
+    <div class="list-group mb-4">
+    @foreach (var r in randevular)
+    {
+        <a asp-controller="Randevular" asp-action="Detay" asp-route-id="@r.Id" class="list-group-item list-group-item-action">
+            <div class="d-flex justify-content-between">
+                <span>
+                    <strong>@r.BaslangicZamani.ToString("dd.MM.yyyy HH:mm")</strong> – @r.Hizmet.Ad
+                    <span class="text-muted">(@r.Veteriner.AdSoyad)</span>
+                </span>
+                <partial name="~/Views/Randevular/_DurumRozeti.cshtml" model="r.Durum" />
+            </div>
+            @if (!string.IsNullOrWhiteSpace(r.MuayeneNotu))
+            {
+                <div class="small text-muted mt-1" style="white-space:pre-line">🩺 @r.MuayeneNotu</div>
+            }
+        </a>
+    }
+    </div>
+}
+
 <div class="d-flex justify-content-between align-items-center mb-3">
     <h3 class="mb-0">💉 Aşı Kayıtları</h3>
     <a asp-controller="AsiKayitlari" asp-action="Create" asp-route-hayvanId="@Model.Id" class="btn btn-success">+ Aşı Ekle</a>

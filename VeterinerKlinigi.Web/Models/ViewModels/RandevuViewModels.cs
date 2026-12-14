@@ -30,6 +30,28 @@ public class RandevuAlViewModel
     [BindNever] public List<UygunSaat> UygunSaatler { get; set; } = new();
 }
 
+// Randevu listesi: seçili filtre, randevular ve sekmelerdeki sayılar
+public class RandevuListeViewModel
+{
+    public static readonly (string Kod, string Ad)[] Filtreler =
+    {
+        ("yaklasan", "Yaklaşan"), ("bekleyen", "Onay Bekleyen"), ("gecmis", "Geçmiş"), ("tumu", "Tümü")
+    };
+
+    public string Filtre { get; set; } = "yaklasan";
+    public List<Randevu> Randevular { get; set; } = new();
+    public Dictionary<string, int> Sayilar { get; set; } = new();
+    public Dictionary<string, string> Sahipler { get; set; } = new();
+}
+
+// Randevu detay sayfası
+public class RandevuDetayViewModel
+{
+    public Randevu Randevu { get; set; } = null!;
+    public RandevuIslemleri Islemler { get; set; } = null!;
+    public string? SahipEposta { get; set; }
+}
+
 // Randevu oluşturma formu (POST)
 public class RandevuOlusturFormu
 {

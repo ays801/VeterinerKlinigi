@@ -6,6 +6,12 @@ public record UygunSaat(int VeterinerId, string VeterinerAdi, DateTime Baslangic
 
 public record RandevuIstegi(int EvcilHayvanId, int HizmetId, int VeterinerId, DateTime Baslangic);
 
+// Kullanıcının bu randevu üzerinde yapabileceği işlemler (ekranda hangi butonların görüneceği)
+public record RandevuIslemleri(bool Onaylayabilir, bool Reddedebilir, bool Tamamlayabilir, bool IptalEdebilir, bool NotGirebilir)
+{
+    public bool HerhangiBiri => Onaylayabilir || Reddedebilir || Tamamlayabilir || IptalEdebilir || NotGirebilir;
+}
+
 // Randevu ile ilgili TÜM iş kuralları burada. MVC, REST API ve MCP bu arayüzü kullanır.
 public interface IRandevuService
 {
@@ -17,6 +23,9 @@ public interface IRandevuService
 
     // Kullanıcının görebileceği randevular: üye kendi hayvanlarınınkini, veteriner kendisininkini, admin hepsini
     IQueryable<Randevu> GorulebilirRandevular(KullaniciBaglami kullanici);
+
+    // Kullanıcı bu randevuda hangi işlemleri yapabilir? (Veteriner ve EvcilHayvan yüklenmiş olmalı)
+    RandevuIslemleri IzinliIslemler(KullaniciBaglami kullanici, Randevu randevu);
 
     // Onayla / reddet / tamamla / iptal et
     Task<IslemSonucu> DurumDegistirAsync(KullaniciBaglami kullanici, int randevuId, RandevuDurumu yeniDurum);
