@@ -1,0 +1,117 @@
+@{
+    ViewData["Title"] = "Raporlar";
+    var ayBasi = new DateOnly(DateTime.Today.Year, DateTime.Today.Month, 1);
+}
+
+<h1>📊 Hizmet Raporu</h1>
+<p class="text-muted">Bu sayfa verileri <code>GET /api/raporlar/hizmetler</code> REST API ucundan alır.</p>
+
+<form id="rapor-form" class="row g-2 align-items-end mb-4">
+    <div class="col-auto">
+        <label class="form-label" for="baslangic">Başlangıç</label>
+        <input type="date" id="baslangic" class="form-control" value="@ayBasi.ToString("yyyy-MM-dd")" />
+    </div>
+    <div class="col-auto">
+        <label class="form-label" for="bitis">Bitiş</label>
+        <input type="date" id="bitis" class="form-control" value="@ayBasi.AddMonths(1).AddDays(-1).ToString("yyyy-MM-dd")" />
+    </div>
+    <div class="col-auto">
+        <button type="submit" class="btn btn-primary">Getir</button>
+        <button type="button" id="tumu" class="btn btn-outline-secondary">Tüm Zamanlar</button>
+    </div>
+</form>
+
+<div id="hata" class="alert alert-danger d-none"></div>
+
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-lg-3">
+        <div class="card text-center shadow-sm"><div class="card-body">
+            <div class="text-muted small">Toplam Randevu</div>
+            <div class="fs-2 fw-bold" id="toplam-randevu">–</div>
+        </div></div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="card text-center shadow-sm"><div class="card-body">
+            <div class="text-muted small">Ciro (tamamlanan)</div>
+            <div class="fs-2 fw-bold text-success" id="toplam-ciro">–</div>
+        </div></div>
+    </div>
+</div>
+
+<table class="table align-middle">
+    <thead class="table-light">
+        <tr>
+            <th>Hizmet</th>
+            <th style="width:30%">Randevu Sayısı</th>
+            <th class="text-center">Bekleyen</th>
+            <th class="text-center">Onaylı</th>
+            <th class="text-center">Tamamlanan</th>
+            <th class="text-center">Red/İptal</th>
+            <th class="text-end">Ciro</th>
+        </tr>
+    </thead>
+    <tbody id="rapor-govde">
+        <tr><td colspan="7" class="text-muted">Yükleniyor...</td></tr>
+    </tbody>
+</table>
+
+<details class="mt-3">
+    <summary>API'den gelen ham JSON</summary>
+    <pre id="ham-json" class="bg-light p-3 rounded small"></pre>
+</details>
+
+@section Scripts {
+<script>
+    const para = n => n.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' ₺';
+    const kacis = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+    async function raporGetir(tumZamanlar) {
+        const hata = document.getElementById('hata');
+        hata.classList.add('d-none');
+
+        const params = new URLSearchParams();
+        if (!tumZamanlar) {
+            const bas = document.getElementById('baslangic').value;
+            const bit = document.getElementById('bitis').value;
+            if (bas) params.set('baslangic', bas);
+            if (bit) params.set('bitis', bit);
+        }
+
+        const yanit = await fetch('/api/raporlar/hizmetler?' + params.toString(), { headers: { 'Accept': 'application/json' } });
+        const veri = await yanit.json();
+        document.getElementById('ham-json').textContent = JSON.stringify(veri, null, 2);
+
+        if (!yanit.ok) {
+            hata.textContent = (veri.detail || 'Rapor alınamadı.') + ' (HTTP ' + yanit.status + ')';
+            hata.classList.remove('d-none');
+            return;
+        }
+
+        document.getElementById('toplam-randevu').textContent = veri.toplamRandevu;
+        document.getElementById('toplam-ciro').textContent = para(veri.toplamCiro);
+
+        const enFazla = Math.max(1, ...veri.hizmetler.map(h => h.toplamRandevu));
+        document.getElementById('rapor-govde').innerHTML = veri.hizmetler.map(h => `
+            <tr>
+                <td class="fw-semibold">${kacis(h.hizmetAdi)}</td>
+                <td>
+                    <div class="d-flex align-items-center gap-2">
+                        <div class="progress flex-grow-1" style="height:18px">
+                            <div class="progress-bar" style="width:${h.toplamRandevu / enFazla * 100}%"></div>
+                        </div>
+                        <span class="fw-bold">${h.toplamRandevu}</span>
+                    </div>
+                </td>
+                <td class="text-center">${h.bekleyen}</td>
+                <td class="text-center">${h.onaylanan}</td>
+                <td class="text-center">${h.tamamlanan}</td>
+                <td class="text-center">${h.reddedilenVeyaIptal}</td>
+                <td class="text-end">${para(h.ciro)}</td>
+            </tr>`).join('');
+    }
+
+    document.getElementById('rapor-form').addEventListener('submit', e => { e.preventDefault(); raporGetir(false); });
+    document.getElementById('tumu').addEventListener('click', () => raporGetir(true));
+    raporGetir(false);
+</script>
+}

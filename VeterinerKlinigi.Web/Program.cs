@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Localization;
 using Microsoft.EntityFrameworkCore;
@@ -33,10 +34,34 @@ builder.Services.AddControllersWithViews(options =>
     options.ModelBindingMessageProvider.SetValueMustBeANumberAccessor(alan => $"{alan} bir sayı olmalıdır.");
     options.ModelBindingMessageProvider.SetAttemptedValueIsInvalidAccessor((deger, alan) => $"'{deger}' değeri {alan} için geçerli değil.");
     options.ModelBindingMessageProvider.SetMissingBindRequiredValueAccessor(alan => $"{alan} alanı zorunludur.");
+})
+    // API'de enum'lar sayı yerine yazı olarak gelip gitsin: "Onaylandi"
+    .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
+
+// API isteklerinde giriş sayfasına yönlendirme yerine 401/403 dönülsün
+builder.Services.ConfigureApplicationCookie(options =>
+{
+    options.Events.OnRedirectToLogin = context =>
+    {
+        if (context.Request.Path.StartsWithSegments("/api"))
+            context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+        else
+            context.Response.Redirect(context.RedirectUri);
+        return Task.CompletedTask;
+    };
+    options.Events.OnRedirectToAccessDenied = context =>
+    {
+        if (context.Request.Path.StartsWithSegments("/api"))
+            context.Response.StatusCode = StatusCodes.Status403Forbidden;
+        else
+            context.Response.Redirect(context.RedirectUri);
+        return Task.CompletedTask;
+    };
 });
 
 // İş kuralları servisleri (MVC, REST API ve MCP ortak kullanır)
 builder.Services.AddScoped<IRandevuService, RandevuService>();
+builder.Services.AddScoped<IAsiService, AsiService>();
 
 var app = builder.Build();
 

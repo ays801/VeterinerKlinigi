@@ -1,0 +1,63 @@
+# Visual Studio'da bu dosyayı açıp her isteğin üstündeki "İstek gönder" linkine tıklayın.
+# Giriş gerektiren istekler için önce tarayıcıda giriş yapın, sonra
+# F12 > Application > Cookies > ".AspNetCore.Identity.Application" değerini aşağıya yapıştırın.
+
+@host = https://localhost:7103
+@cerez = BURAYA_COOKIE_DEGERINI_YAPISTIRIN
+
+### 1) Tüm hizmetler (giriş gerekmez) -> 200
+GET {{host}}/api/hizmetler
+
+### 2) 1000 TL ve altındaki hizmetler (LINQ filtresi) -> 200
+GET {{host}}/api/hizmetler?maksUcret=1000
+
+### 3) Olmayan hizmet -> 404
+GET {{host}}/api/hizmetler/999
+
+### 4) Tüm veteriner hekimler -> 200
+GET {{host}}/api/veterinerler
+
+### 5) Uzmanlığa ve hizmete göre filtre (LINQ) -> 200
+GET {{host}}/api/veterinerler?uzmanlik=Dermatoloji&hizmetId=1
+
+### 6) Seçilen tarihte, seçilen hizmet için uygun hekimler ve saatler -> 200
+GET {{host}}/api/veterinerler/uygun?hizmetId=1&tarih=2026-12-16
+
+### 7) Eksik parametre -> 400
+GET {{host}}/api/veterinerler/uygun?hizmetId=1
+
+### 8) Evcil hayvanın aşı geçmişi ve yaklaşan aşıları (giriş gerekir) -> 200 / 404
+GET {{host}}/api/evcilhayvanlar/1/asilar
+Cookie: .AspNetCore.Identity.Application={{cerez}}
+
+### 9) Randevularım (giriş gerekir; durum ve tarih filtresi) -> 200
+GET {{host}}/api/randevular?durum=Bekliyor
+Cookie: .AspNetCore.Identity.Application={{cerez}}
+
+### 10) Randevu oluştur -> 201 Created / 409 Çakışma / 400 / 404
+POST {{host}}/api/randevular
+Content-Type: application/json
+Cookie: .AspNetCore.Identity.Application={{cerez}}
+
+{
+  "evcilHayvanId": 1,
+  "hizmetId": 1,
+  "veterinerId": 1,
+  "baslangic": "2026-12-16T11:00:00"
+}
+
+### 11) Randevu durumunu değiştir (veteriner/admin onaylar) -> 204 / 400 / 404
+PATCH {{host}}/api/randevular/3/durum
+Content-Type: application/json
+Cookie: .AspNetCore.Identity.Application={{cerez}}
+
+{
+  "durum": "Onaylandi"
+}
+
+### 12) Hizmet türüne göre randevu sayısı ve ciro raporu (sadece Admin) -> 200 / 403
+GET {{host}}/api/raporlar/hizmetler?baslangic=2026-12-01&bitis=2026-12-31
+Cookie: .AspNetCore.Identity.Application={{cerez}}
+
+### 13) Giriş yapmadan korumalı uç -> 401
+GET {{host}}/api/randevular
