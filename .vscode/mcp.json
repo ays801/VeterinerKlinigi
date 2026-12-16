@@ -1,0 +1,19 @@
+{
+  "servers": {
+    "veteriner-klinigi": {
+      "type": "http",
+      "url": "http://localhost:5233/mcp",
+      "headers": {
+        "Authorization": "Bearer ${input:mcp-token}"
+      }
+    }
+  },
+  "inputs": [
+    {
+      "type": "promptString",
+      "id": "mcp-token",
+      "description": "Veteriner Kliniği MCP token'ı (uygulamada Hesabım > MCP Erişimi sayfasından alınır)",
+      "password": true
+    }
+  ]
+}

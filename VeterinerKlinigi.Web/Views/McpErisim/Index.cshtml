@@ -1,0 +1,134 @@
+@{
+    ViewData["Title"] = "MCP Erişimi";
+    var bilgi = ViewBag.Bilgi as McpTokenBilgisi;
+    var yeniToken = ViewBag.YeniToken as string;
+    var token = yeniToken ?? "vk_TOKENINIZ";
+    const string adres = "http://localhost:5233/mcp";
+}
+
+<h1>Yapay Zekâ Asistanı (MCP) Erişimi</h1>
+<p class="text-muted">
+    Claude Desktop, VS Code veya MCP Inspector gibi bir yapay zekâ istemcisini bu uygulamaya bağlayabilirsiniz.
+    Asistan sadece <strong>sizin</strong> verilerinize erişir; "Pamuk'un bir sonraki aşısı ne zaman?" gibi soruları doğrudan buradan cevaplar.
+</p>
+
+<partial name="_Mesajlar" />
+
+@if (yeniToken != null)
+{
+    <div class="alert alert-warning">
+        <h5 class="alert-heading">Token'ınız oluşturuldu</h5>
+        <p>Bu token <strong>sadece şimdi</strong> gösteriliyor. Kopyalayıp güvenli bir yere kaydedin; şifre gibi kimseyle paylaşmayın.</p>
+        <div class="input-group">
+            <input id="token" class="form-control font-monospace" value="@yeniToken" readonly />
+            <button class="btn btn-dark" type="button" onclick="navigator.clipboard.writeText(document.getElementById('token').value); this.textContent='Kopyalandı ✓'">Kopyala</button>
+        </div>
+    </div>
+}
+
+<div class="card shadow-sm mb-4">
+    <div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-3">
+        <div>
+            <h5 class="card-title mb-1">Token Durumu</h5>
+            @if (bilgi != null)
+            {
+                <span class="badge bg-success">Etkin</span>
+                <span class="font-monospace ms-2">@bilgi.Onek…</span>
+                <span class="text-muted small ms-2">Oluşturulma: @bilgi.OlusturmaTarihi.ToString("dd.MM.yyyy HH:mm")</span>
+            }
+            else
+            {
+                <span class="badge bg-secondary">Token yok</span>
+            }
+        </div>
+        <div class="d-flex gap-2">
+            <form asp-action="Olustur" method="post">
+                <button type="submit" class="btn btn-primary"
+                        onclick="return @(bilgi != null ? "confirm('Yeni token oluşturulursa eskisi geçersiz olur. Devam edilsin mi?')" : "true")">
+                    @(bilgi != null ? "Yeni Token Oluştur" : "Token Oluştur")
+                </button>
+            </form>
+            @if (bilgi != null)
+            {
+                <form asp-action="Iptal" method="post">
+                    <button type="submit" class="btn btn-outline-danger" onclick="return confirm('Token iptal edilsin mi?')">İptal Et</button>
+                </form>
+            }
+        </div>
+    </div>
+</div>
+
+<h3>Araçlar</h3>
+<table class="table table-sm mb-4">
+    <thead class="table-light"><tr><th>Araç</th><th>Ne yapar</th><th>Örnek soru</th></tr></thead>
+    <tbody>
+        <tr><td><code>uygun_saatler</code></td><td>Bir gün ve hizmet için boş hekim ve saatler</td><td>"Yarın aşı için boş saat var mı?"</td></tr>
+        <tr><td><code>asi_takvimi</code></td><td>Hayvanın geçmiş ve yaklaşan aşıları</td><td>"Pamuk'un bir sonraki aşısı ne zaman?"</td></tr>
+        <tr><td><code>randevu_olustur</code> ✏️</td><td>"Bekliyor" durumunda randevu oluşturur, çakışma varsa nedenini açıklar</td><td>"Pamuk'a perşembe 14:00'e muayene randevusu al"</td></tr>
+        <tr><td><code>hizmetleri_listele</code></td><td>Hizmetler, süre ve ücretler</td><td>"Diş temizliği ne kadar?"</td></tr>
+        <tr><td><code>evcil_hayvanlarim</code></td><td>Kayıtlı hayvanlarınız</td><td>"Hangi hayvanlarım kayıtlı?"</td></tr>
+        <tr><td><code>randevularim</code></td><td>Yaklaşan randevularınız</td><td>"Önümüzdeki randevularım neler?"</td></tr>
+    </tbody>
+</table>
+
+<h3>Bağlantı</h3>
+<p>Sunucu adresi: <code>@adres</code> (uygulama çalışırken). Her istekte <code>Authorization: Bearer &lt;token&gt;</code> başlığı gönderilir.</p>
+
+<div class="accordion mb-4" id="kurulum">
+    <div class="accordion-item">
+        <h2 class="accordion-header">
+            <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#inspector">MCP Inspector (test aracı)</button>
+        </h2>
+        <div id="inspector" class="accordion-collapse collapse show" data-bs-parent="#kurulum">
+            <div class="accordion-body">
+                <ol class="mb-0">
+                    <li>Bilgisayarınızda Node.js kurulu olmalı. Komut İstemi'nde çalıştırın: <code>npx @@modelcontextprotocol/inspector</code></li>
+                    <li>Açılan sayfada <strong>Transport Type</strong>: <code>Streamable HTTP</code>, <strong>URL</strong>: <code>@adres</code></li>
+                    <li><strong>Authentication</strong> bölümünde başlık adı <code>Authorization</code>, değeri <code>Bearer @token</code></li>
+                    <li><strong>Connect</strong> → <strong>Tools</strong> → <strong>List Tools</strong> → bir araç seçip <strong>Run Tool</strong></li>
+                </ol>
+            </div>
+        </div>
+    </div>
+    <div class="accordion-item">
+        <h2 class="accordion-header">
+            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#vscode">VS Code (GitHub Copilot Chat)</button>
+        </h2>
+        <div id="vscode" class="accordion-collapse collapse" data-bs-parent="#kurulum">
+            <div class="accordion-body">
+                <p>Proje kökündeki <code>.vscode/mcp.json</code> dosyası hazır. VS Code'da açın, <strong>Start</strong>'a tıklayın ve token sorulduğunda yapıştırın. Dosyanın içeriği:</p>
+<pre class="bg-light p-3 rounded small">{
+  "servers": {
+    "veteriner-klinigi": {
+      "type": "http",
+      "url": "@adres",
+      "headers": { "Authorization": "Bearer ${input:mcp-token}" }
+    }
+  },
+  "inputs": [
+    { "type": "promptString", "id": "mcp-token", "description": "Veteriner Kliniği MCP token'ı", "password": true }
+  ]
+}</pre>
+            </div>
+        </div>
+    </div>
+    <div class="accordion-item">
+        <h2 class="accordion-header">
+            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#claude">Claude Desktop</button>
+        </h2>
+        <div id="claude" class="accordion-collapse collapse" data-bs-parent="#kurulum">
+            <div class="accordion-body">
+                <p>Claude Desktop → Ayarlar → Geliştirici → <strong>Yapılandırmayı Düzenle</strong> ile açılan <code>claude_desktop_config.json</code> dosyasına ekleyin, sonra Claude'u yeniden başlatın (Node.js gerekir):</p>
+<pre class="bg-light p-3 rounded small">{
+  "mcpServers": {
+    "veteriner-klinigi": {
+      "command": "npx",
+      "args": ["-y", "mcp-remote", "@adres", "--header", "Authorization:${AUTH_HEADER}"],
+      "env": { "AUTH_HEADER": "Bearer @token" }
+    }
+  }
+}</pre>
+            </div>
+        </div>
+    </div>
+</div>

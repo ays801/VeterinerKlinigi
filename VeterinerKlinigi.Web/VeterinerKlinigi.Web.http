@@ -61,3 +61,27 @@ Cookie: .AspNetCore.Identity.Application={{cerez}}
 
 ### 13) Giriş yapmadan korumalı uç -> 401
 GET {{host}}/api/randevular
+
+### ===================== MCP =====================
+# Token'ı uygulamada "🤖 MCP" sayfasından alın.
+@mcpToken = vk_TOKENINIZ
+
+### 14) MCP araç listesi (token yoksa 401)
+POST http://localhost:5233/mcp
+Content-Type: application/json
+Accept: application/json, text/event-stream
+Authorization: Bearer {{mcpToken}}
+
+{ "jsonrpc": "2.0", "id": 1, "method": "tools/list" }
+
+### 15) MCP: asi_takvimi aracını çağır
+POST http://localhost:5233/mcp
+Content-Type: application/json
+Accept: application/json, text/event-stream
+Authorization: Bearer {{mcpToken}}
+
+{ "jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": { "name": "asi_takvimi", "arguments": { "hayvanAdi": "Pamuk" } } }
+
+### 16) Aynı API ucu Bearer token ile de çalışır (çerez gerekmez)
+GET {{host}}/api/randevular
+Authorization: Bearer {{mcpToken}}

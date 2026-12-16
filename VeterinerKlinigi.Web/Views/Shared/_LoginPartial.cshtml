@@ -5,6 +5,9 @@
 @if (SignInManager.IsSignedIn(User))
 {
     <li class="nav-item">
+        <a class="nav-link text-dark" asp-area="" asp-controller="McpErisim" asp-action="Index" title="Yapay zekâ asistanını (MCP) hesabınıza bağlayın">Asistan Bağlantısı</a>
+    </li>
+    <li class="nav-item">
         <a class="nav-link text-dark" asp-area="Identity" asp-page="/Account/Manage/Index" title="Hesabım">Merhaba, @User.Identity?.Name</a>
     </li>
     <li class="nav-item">

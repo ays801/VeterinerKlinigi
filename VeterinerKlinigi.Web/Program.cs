@@ -1,9 +1,11 @@
 using System.Globalization;
 using System.Text.Json.Serialization;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Localization;
 using Microsoft.EntityFrameworkCore;
 using VeterinerKlinigi.Web.Data;
+using VeterinerKlinigi.Web.Mcp;
 using VeterinerKlinigi.Web.Services;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -62,6 +64,49 @@ builder.Services.ConfigureApplicationCookie(options =>
 // İş kuralları servisleri (MVC, REST API ve MCP ortak kullanır)
 builder.Services.AddScoped<IRandevuService, RandevuService>();
 builder.Services.AddScoped<IAsiService, AsiService>();
+builder.Services.AddScoped<IMcpTokenService, McpTokenService>();
+builder.Services.AddHttpContextAccessor();   // MCP araçları isteği yapan kullanıcıyı buradan okur
+
+// Kimlik doğrulama: tarayıcı çerezle, MCP istemcisi / API "Authorization: Bearer vk_..." ile gelir.
+// "Karma" şeması isteğe bakıp doğru şemaya yönlendirir.
+builder.Services.AddAuthentication(options =>
+    {
+        options.DefaultScheme = "Karma";
+    })
+    .AddPolicyScheme("Karma", "Çerez veya Bearer token", options =>
+    {
+        options.ForwardDefaultSelector = context =>
+            context.Request.Headers.Authorization.ToString().StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase)
+                ? McpTokenHandler.Sema
+                : IdentityConstants.ApplicationScheme;
+    })
+    .AddScheme<AuthenticationSchemeOptions, McpTokenHandler>(McpTokenHandler.Sema, null);
+
+// MCP ucuna sadece geçerli token'la girilebilir
+builder.Services.AddAuthorization(options =>
+{
+    options.AddPolicy("Mcp", policy => policy
+        .AddAuthenticationSchemes(McpTokenHandler.Sema)
+        .RequireAuthenticatedUser());
+});
+
+// Tarayıcıda çalışan MCP istemcileri (MCP Inspector: http://localhost:6274) başka bir adresten
+// istek attığı için CORS izni gerekir. Sadece yerel adreslere ve sadece /mcp ucuna izin verilir.
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("McpIstemcileri", policy => policy
+        .SetIsOriginAllowed(origin =>
+            Uri.TryCreate(origin, UriKind.Absolute, out var adres) &&
+            (adres.Host == "localhost" || adres.Host == "127.0.0.1"))
+        .AllowAnyHeader()
+        .AllowAnyMethod()
+        .WithExposedHeaders("Mcp-Session-Id", "Mcp-Protocol-Version", "WWW-Authenticate"));
+});
+
+// MCP sunucusu (Streamable HTTP, stateless). Araçlar Mcp/VeterinerMcpAraclari.cs içinde.
+builder.Services.AddMcpServer()
+    .WithHttpTransport(options => options.Stateless = true)
+    .WithToolsFromAssembly();
 
 var app = builder.Build();
 
@@ -82,7 +127,12 @@ else
     app.UseHsts();
 }
 
-app.UseHttpsRedirection();
+// MCP istemcileri (Node.js tabanlı Inspector, mcp-remote) geliştirme sertifikasına güvenmediği için
+// /mcp ucu yerelde http://localhost:5233/mcp üzerinden de çalışsın; diğer her şey HTTPS'e yönlendirilir.
+// (/.well-known: istemcinin OAuth keşif istekleri yönlendirme yerine düz 404 alsın; biz OAuth değil Bearer token kullanıyoruz.)
+app.UseWhen(context => !context.Request.Path.StartsWithSegments("/mcp") &&
+                        !context.Request.Path.StartsWithSegments("/.well-known"),
+    dal => dal.UseHttpsRedirection());
 
 // Türkçe kültür (tarih: gg.aa.yyyy). Ondalık ayırıcı nokta olsun ki
 // tarayıcının sayı kutularından gelen "450.50" doğru okunsun.
@@ -103,6 +153,7 @@ yerellestirme.RequestCultureProviders.Clear();   // tarayıcı dili ne olursa ol
 app.UseRequestLocalization(yerellestirme);
 app.UseStaticFiles();   // çalışırken yüklenen fotoğraflar (wwwroot/uploads) için
 app.UseRouting();
+app.UseCors();   // UseRouting ile UseAuthorization arasında olmalı
 
 app.UseAuthorization();
 
@@ -112,6 +163,10 @@ app.MapControllerRoute(
     name: "default",
     pattern: "{controller=Home}/{action=Index}/{id?}")
     .WithStaticAssets();
+
+app.MapMcp("/mcp")
+    .RequireCors("McpIstemcileri")
+    .RequireAuthorization("Mcp");
 
 app.MapRazorPages()
    .WithStaticAssets();
