@@ -29,3 +29,34 @@ body {
 .form-floating > .form-control-plaintext:focus::placeholder, .form-floating > .form-control:focus::placeholder {
   text-align: start;
 }
+
+/* ===== Pati Veteriner ===== */
+/* Ana sayfa karşılama alanı: pembe tonlar */
+.anasayfa-ust {
+  background: linear-gradient(135deg, #c2255c 0%, #e64980 45%, #f783ac 100%);
+}
+
+/* Üst menü: renkli */
+.ust-menu {
+  background: linear-gradient(90deg, #7048e8 0%, #ae3ec9 50%, #e64980 100%);
+}
+
+.ust-menu .navbar-brand,
+.ust-menu .nav-link {
+  color: #fff !important;
+  white-space: nowrap;
+}
+
+.ust-menu .nav-link:hover,
+.ust-menu .navbar-brand:hover {
+  color: #ffe3ec !important;
+}
+
+.panel-kart {
+  transition: transform .15s ease, box-shadow .15s ease;
+}
+
+.panel-kart:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 .5rem 1rem rgba(0, 0, 0, .12) !important;
+}

@@ -1,16 +1,98 @@
-﻿@{
+@{
     ViewData["Title"] = "Ana Sayfa";
+    var klinik = ViewBag.Klinik as Klinik;
+    var hizmetler = ViewBag.Hizmetler as List<Hizmet> ?? new();
+    var veterinerler = ViewBag.Veterinerler as List<Veteriner> ?? new();
+    var girisYapti = User.Identity?.IsAuthenticated == true;
 }
 
-@if (User.Identity?.IsAuthenticated == true)
-{
-    <div class="alert alert-info">
-        Giriş yapan: <strong>@User.Identity.Name</strong> —
-        Rol: <strong>@(User.IsInRole("Admin") ? "Admin" : User.IsInRole("Veteriner") ? "Veteriner" : User.IsInRole("Uye") ? "Üye" : "Rol yok")</strong>
+<!-- Karşılama -->
+<div class="p-5 mb-4 rounded-4 text-white anasayfa-ust">
+    <h1 class="display-5 fw-bold">🐾 @(klinik?.Ad ?? "Pati Veteriner Kliniği")</h1>
+    <p class="lead mb-4">Evcil dostlarınız için online randevu, aşı takvimi ve muayene geçmişi tek yerde.</p>
+    @if (!girisYapti)
+    {
+        <a asp-area="Identity" asp-page="/Account/Register" class="btn btn-light btn-lg me-2">Hemen Üye Ol</a>
+        <a asp-area="Identity" asp-page="/Account/Login" class="btn btn-outline-light btn-lg">Giriş Yap</a>
+    }
+    else if (User.IsInRole(Roller.Uye))
+    {
+        <a asp-controller="Randevular" asp-action="Yeni" class="btn btn-light btn-lg me-2">📅 Randevu Al</a>
+        <a asp-controller="EvcilHayvanlar" asp-action="Index" class="btn btn-outline-light btn-lg">Evcil Hayvanlarım</a>
+    }
+    else if (User.IsInRole(Roller.Veteriner))
+    {
+        <a asp-controller="Randevular" asp-action="Index" asp-route-filtre="bekleyen" class="btn btn-light btn-lg me-2">Onay Bekleyen Randevular</a>
+        <a asp-controller="Randevular" asp-action="Index" class="btn btn-outline-light btn-lg">Yaklaşan Randevularım</a>
+    }
+    else if (User.IsInRole(Roller.Admin))
+    {
+        <a asp-controller="Admin" asp-action="Index" class="btn btn-light btn-lg">Yönetim Paneli</a>
+    }
+</div>
+
+<!-- Nasıl çalışır -->
+<div class="row g-4 mb-5 text-center">
+    <div class="col-md-4">
+        <div class="fs-1">🐶</div>
+        <h5>1. Evcil hayvanınızı ekleyin</h5>
+        <p class="text-muted">Türü, ırkı, doğum tarihi, kilosu ve fotoğrafıyla.</p>
     </div>
-}
+    <div class="col-md-4">
+        <div class="fs-1">📅</div>
+        <h5>2. Uygun saati seçin</h5>
+        <p class="text-muted">Hizmete göre boş hekim ve saatleri görün, tek tıkla randevu alın.</p>
+    </div>
+    <div class="col-md-4">
+        <div class="fs-1">💉</div>
+        <h5>3. Aşı ve muayeneleri takip edin</h5>
+        <p class="text-muted">Yaklaşan aşılar ve veteriner notları her zaman elinizin altında.</p>
+    </div>
+</div>
 
-<div class="text-center">
-    <h1 class="display-4">Pati Veteriner Kliniği</h1>
-    <p class="lead">Evcil dostlarınız için randevu ve sağlık takip sistemi.</p>
+<div class="row g-4">
+    <!-- Hizmetler -->
+    <div class="col-lg-7">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+            <h3 class="mb-0">Hizmetlerimiz</h3>
+            <a asp-controller="Hizmetler" asp-action="Index">Tümü →</a>
+        </div>
+        <ul class="list-group shadow-sm">
+            @foreach (var h in hizmetler)
+            {
+                <li class="list-group-item d-flex justify-content-between align-items-center">
+                    <span>@h.Ad <span class="text-muted small">· @h.SureDakika dk</span></span>
+                    <span class="fw-semibold">@h.Ucret.ToString("N2") ₺</span>
+                </li>
+            }
+        </ul>
+    </div>
+
+    <!-- Klinik + hekimler -->
+    <div class="col-lg-5">
+        @if (klinik != null)
+        {
+            <div class="card shadow-sm mb-4">
+                <div class="card-body">
+                    <h5 class="card-title">Klinik Bilgileri</h5>
+                    <p class="mb-1">📍 @(klinik.Adres ?? "-")</p>
+                    <p class="mb-1">📞 @(klinik.Telefon ?? "-")</p>
+                    <p class="mb-0">🕘 Her gün @klinik.AcilisSaati.ToString("HH:mm") – @klinik.KapanisSaati.ToString("HH:mm") (hekim çalışma saatlerine göre)</p>
+                </div>
+            </div>
+        }
+        <div class="d-flex justify-content-between align-items-center mb-2">
+            <h3 class="mb-0">Hekimlerimiz</h3>
+            <a asp-controller="Veterinerler" asp-action="Index">Tümü →</a>
+        </div>
+        <div class="list-group shadow-sm">
+            @foreach (var v in veterinerler)
+            {
+                <a asp-controller="Veterinerler" asp-action="Details" asp-route-id="@v.Id" class="list-group-item list-group-item-action">
+                    <strong>@v.AdSoyad</strong><br />
+                    <span class="small text-muted">@v.UzmanlikAlani</span>
+                </a>
+            }
+        </div>
+    </div>
 </div>

@@ -1,0 +1,44 @@
+@model List<KullaniciSatiri>
+@{
+    ViewData["Title"] = "Kullanıcılar";
+}
+
+<h1>Kullanıcılar</h1>
+<p class="text-muted">
+    Üyeler Kayıt Ol sayfasından kendileri kaydolur ve otomatik olarak "Üye" rolü alır.
+    Veteriner hesapları <a asp-controller="Veterinerler" asp-action="Create">Veteriner Ekle</a> sayfasından açılır.
+</p>
+
+<table class="table table-hover align-middle">
+    <thead class="table-light">
+        <tr>
+            <th>E-posta</th>
+            <th>Rol</th>
+            <th class="text-center">Evcil Hayvan</th>
+            <th class="text-center">MCP Token</th>
+        </tr>
+    </thead>
+    <tbody>
+    @foreach (var k in Model)
+    {
+        <tr>
+            <td>@k.Email</td>
+            <td>
+                @if (!k.Roller.Any())
+                {
+                    <span class="badge bg-light text-dark border">Rol yok</span>
+                }
+                @foreach (var rol in k.Roller)
+                {
+                    var renk = rol == Roller.Admin ? "danger" : rol == Roller.Veteriner ? "primary" : "success";
+                    <span class="badge bg-@(renk)">@(rol == Roller.Uye ? "Üye" : rol)</span>
+                }
+            </td>
+            <td class="text-center">@k.HayvanSayisi</td>
+            <td class="text-center">@(k.McpTokenVar ? "✓" : "–")</td>
+        </tr>
+    }
+    </tbody>
+</table>
+
+<a asp-action="Index" class="btn btn-outline-secondary">Panele Dön</a>

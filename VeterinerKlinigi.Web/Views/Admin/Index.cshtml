@@ -1,0 +1,134 @@
+@model AdminPanelViewModel
+@{
+    ViewData["Title"] = "Yönetim Paneli";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="mb-0">Yönetim Paneli</h1>
+    <span class="text-muted">@DateTime.Today.ToString("dd.MM.yyyy") @GunYardimci.Ad(DateTime.Today.DayOfWeek)</span>
+</div>
+
+<!-- Özet kartları -->
+<div class="row g-3 mb-4">
+    <div class="col-6 col-lg-2">
+        <div class="card text-center shadow-sm h-100"><div class="card-body">
+            <div class="text-muted small">Üyeler</div>
+            <div class="fs-3 fw-bold">@Model.UyeSayisi</div>
+        </div></div>
+    </div>
+    <div class="col-6 col-lg-2">
+        <div class="card text-center shadow-sm h-100"><div class="card-body">
+            <div class="text-muted small">Veterinerler</div>
+            <div class="fs-3 fw-bold">@Model.VeterinerSayisi</div>
+        </div></div>
+    </div>
+    <div class="col-6 col-lg-2">
+        <div class="card text-center shadow-sm h-100"><div class="card-body">
+            <div class="text-muted small">Evcil Hayvanlar</div>
+            <div class="fs-3 fw-bold">@Model.HayvanSayisi</div>
+        </div></div>
+    </div>
+    <div class="col-6 col-lg-2">
+        <div class="card text-center shadow-sm h-100"><div class="card-body">
+            <div class="text-muted small">Hizmetler</div>
+            <div class="fs-3 fw-bold">@Model.HizmetSayisi</div>
+        </div></div>
+    </div>
+    <div class="col-6 col-lg-2">
+        <a asp-controller="Randevular" asp-action="Index" asp-route-filtre="bekleyen" class="text-decoration-none">
+            <div class="card text-center shadow-sm h-100 @(Model.BekleyenRandevu > 0 ? "border-warning" : "")"><div class="card-body">
+                <div class="text-muted small">Onay Bekleyen</div>
+                <div class="fs-3 fw-bold @(Model.BekleyenRandevu > 0 ? "text-warning" : "text-dark")">@Model.BekleyenRandevu</div>
+            </div></div>
+        </a>
+    </div>
+    <div class="col-6 col-lg-2">
+        <div class="card text-center shadow-sm h-100"><div class="card-body">
+            <div class="text-muted small">Bu Ay Ciro</div>
+            <div class="fs-5 fw-bold text-success">@Model.AylikCiro.ToString("N2") ₺</div>
+            <div class="small text-muted">@Model.AylikTamamlanan tamamlanan</div>
+        </div></div>
+    </div>
+</div>
+
+<!-- Yönetim sayfaları -->
+<h4 class="mb-3">Yönetim</h4>
+<div class="row g-3 mb-4">
+    @{
+        var baglantilar = new[]
+        {
+            ("Hizmetler", "Index", "Hizmetler", "Hizmet, süre ve ücret tanımları"),
+            ("Veterinerler", "Index", "Veterinerler", "Hekimler, uzmanlıklar, çalışma saatleri"),
+            ("EvcilHayvanlar", "Index", "Evcil Hayvanlar", "Tüm hayvanlar ve aşı kayıtları"),
+            ("Randevular", "Index", "Randevular", "Onay, red, muayene notları"),
+            ("Klinikler", "Index", "Klinik Bilgileri", "Adres, telefon, çalışma saatleri"),
+            ("Raporlar", "Index", "Raporlar", "Hizmet bazında randevu ve ciro (REST API)"),
+            ("Admin", "Kullanicilar", "Kullanıcılar", "Hesaplar ve roller")
+        };
+    }
+    @foreach (var (controller, action, baslik, aciklama) in baglantilar)
+    {
+        <div class="col-sm-6 col-lg-3">
+            <a asp-controller="@controller" asp-action="@action" class="text-decoration-none">
+                <div class="card h-100 shadow-sm panel-kart">
+                    <div class="card-body">
+                        <h6 class="card-title text-primary mb-1">@baslik</h6>
+                        <p class="card-text small text-muted mb-0">@aciklama</p>
+                    </div>
+                </div>
+            </a>
+        </div>
+    }
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <h4 class="mb-3">Bugünkü Randevular</h4>
+        @if (!Model.BugunkuRandevular.Any())
+        {
+            <div class="alert alert-secondary">Bugün randevu yok.</div>
+        }
+        else
+        {
+            <div class="list-group">
+                @foreach (var r in Model.BugunkuRandevular)
+                {
+                    <a asp-controller="Randevular" asp-action="Detay" asp-route-id="@r.Id" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
+                        <span>
+                            <strong>@r.BaslangicZamani.ToString("HH:mm")–@r.BitisZamani.ToString("HH:mm")</strong>
+                            @HayvanYardimci.Emoji(r.EvcilHayvan.Tur) @r.EvcilHayvan.Ad · @r.Hizmet.Ad
+                            <span class="text-muted small">(@r.Veteriner.AdSoyad)</span>
+                        </span>
+                        <partial name="~/Views/Randevular/_DurumRozeti.cshtml" model="r.Durum" />
+                    </a>
+                }
+            </div>
+        }
+    </div>
+    <div class="col-lg-5">
+        <h4 class="mb-3">Yaklaşan / Geciken Aşılar</h4>
+        @if (!Model.YaklasanAsilar.Any())
+        {
+            <div class="alert alert-secondary">Önümüzdeki 14 gün içinde aşı yok.</div>
+        }
+        else
+        {
+            <ul class="list-group">
+                @foreach (var a in Model.YaklasanAsilar)
+                {
+                    var durum = HayvanYardimci.AsiDurumu(a.SonrakiDoz);
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        <span>
+                            <a asp-controller="EvcilHayvanlar" asp-action="Details" asp-route-id="@a.HayvanId">@HayvanYardimci.Emoji(a.Tur) @a.HayvanAdi</a>
+                            · @a.AsiAdi
+                        </span>
+                        <span>
+                            <span class="small me-1">@a.SonrakiDoz.ToString("dd.MM.yyyy")</span>
+                            <span class="badge bg-@(durum.Renk) @(durum.Renk == "warning" ? "text-dark" : "")">@durum.Metin</span>
+                        </span>
+                    </li>
+                }
+            </ul>
+        }
+    </div>
+</div>
