@@ -95,6 +95,85 @@ public class RandevularController : Controller
         return View(model);
     }
 
+    // ==================== DEĞİŞTİRME VE SİLME ====================
+
+    // GET: /Randevular/Duzenle/5
+    public async Task<IActionResult> Duzenle(int id)
+    {
+        var randevu = await DuzenlenecekRandevuAsync(id);
+        if (randevu == null) return NotFound();
+        if (!_randevuService.IzinliIslemler(KullaniciBaglami.Olustur(User), randevu).Duzenleyebilir)
+        {
+            TempData["Hata"] = "Bu randevu artık değiştirilemez.";
+            return RedirectToAction(nameof(Detay), new { id });
+        }
+
+        var model = new RandevuDuzenleViewModel
+        {
+            Id = randevu.Id,
+            HizmetId = randevu.HizmetId,
+            VeterinerId = randevu.VeterinerId,
+            Tarih = DateOnly.FromDateTime(randevu.BaslangicZamani),
+            Saat = TimeOnly.FromDateTime(randevu.BaslangicZamani)
+        };
+        return View(await DuzenleHazirlaAsync(model, randevu));
+    }
+
+    // POST: /Randevular/Duzenle/5
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Duzenle(int id, RandevuDuzenleViewModel model)
+    {
+        if (id != model.Id) return NotFound();
+        var randevu = await DuzenlenecekRandevuAsync(id);
+        if (randevu == null) return NotFound();
+
+        if (ModelState.IsValid)
+        {
+            var istek = new RandevuIstegi(randevu.EvcilHayvanId, model.HizmetId!.Value, model.VeterinerId!.Value,
+                model.Tarih!.Value.ToDateTime(model.Saat!.Value));
+            var sonuc = await _randevuService.GuncelleAsync(KullaniciBaglami.Olustur(User), id, istek);
+            if (sonuc.HataTuru == HataTuru.Bulunamadi) return NotFound();
+            if (sonuc.Basarili)
+            {
+                TempData["Basari"] = "Randevu değiştirildi. Veteriner onaylayana kadar durumu 'Bekliyor'.";
+                return RedirectToAction(nameof(Detay), new { id });
+            }
+            ModelState.AddModelError(string.Empty, sonuc.Hata!);
+        }
+        return View(await DuzenleHazirlaAsync(model, randevu));
+    }
+
+    // POST: /Randevular/Sil/5  (sadece admin)
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [Authorize(Roles = Roller.Admin)]
+    public async Task<IActionResult> Sil(int id)
+    {
+        var sonuc = await _randevuService.SilAsync(KullaniciBaglami.Olustur(User), id);
+        if (!sonuc.Basarili) return NotFound();
+        TempData["Basari"] = $"#{id} numaralı randevu kalıcı olarak silindi.";
+        return RedirectToAction(nameof(Index), new { filtre = "tumu" });
+    }
+
+    private Task<Randevu?> DuzenlenecekRandevuAsync(int id) =>
+        _randevuService.GorulebilirRandevular(KullaniciBaglami.Olustur(User))
+            .Include(r => r.EvcilHayvan).Include(r => r.Hizmet).Include(r => r.Veteriner)
+            .AsNoTracking()
+            .FirstOrDefaultAsync(r => r.Id == id);
+
+    private async Task<RandevuDuzenleViewModel> DuzenleHazirlaAsync(RandevuDuzenleViewModel model, Randevu randevu)
+    {
+        model.Randevu = randevu;
+        model.Hizmetler = (await _context.Hizmetler.OrderBy(h => h.Ad).AsNoTracking().ToListAsync())
+            .Select(h => new SelectListItem($"{h.Ad} – {h.SureDakika} dk – {h.Ucret:N2} ₺", h.Id.ToString()))
+            .ToList();
+        model.Veterinerler = (await _context.Veterinerler.Include(v => v.Hizmetler).OrderBy(v => v.AdSoyad).AsNoTracking().ToListAsync())
+            .Select(v => new SelectListItem($"{v.AdSoyad} ({string.Join(", ", v.Hizmetler.OrderBy(h => h.Ad).Select(h => h.Ad))})", v.Id.ToString()))
+            .ToList();
+        return model;
+    }
+
     // ==================== DURUM İŞLEMLERİ (hepsi servise gider) ====================
 
     [HttpPost]

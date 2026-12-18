@@ -63,7 +63,7 @@ Cookie: .AspNetCore.Identity.Application={{cerez}}
 GET {{host}}/api/randevular
 
 ### ===================== MCP =====================
-# Token'ı uygulamada "🤖 MCP" sayfasından alın.
+# Token'ı uygulamada "Asistan Bağlantısı" sayfasından alın.
 @mcpToken = vk_TOKENINIZ
 
 ### 14) MCP araç listesi (token yoksa 401)
@@ -84,4 +84,19 @@ Authorization: Bearer {{mcpToken}}
 
 ### 16) Aynı API ucu Bearer token ile de çalışır (çerez gerekmez)
 GET {{host}}/api/randevular
+Authorization: Bearer {{mcpToken}}
+
+### 17) Randevuyu değiştir (hizmet/hekim/saat) -> 200 / 400 / 404 / 409
+PUT {{host}}/api/randevular/3
+Content-Type: application/json
+Authorization: Bearer {{mcpToken}}
+
+{
+  "hizmetId": 1,
+  "veterinerId": 1,
+  "baslangic": "2026-12-22T14:00:00"
+}
+
+### 18) Randevuyu kalıcı sil (sadece admin token'ı) -> 204 / 404
+DELETE {{host}}/api/randevular/3
 Authorization: Bearer {{mcpToken}}

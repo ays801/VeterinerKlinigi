@@ -12,7 +12,7 @@
     {
       "type": "promptString",
       "id": "mcp-token",
-      "description": "Veteriner Kliniği MCP token'ı (uygulamada Hesabım > MCP Erişimi sayfasından alınır)",
+      "description": "Veteriner Kliniği MCP token'ı (uygulamada Asistan Bağlantısı sayfasından alınır)",
       "password": true
     }
   ]

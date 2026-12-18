@@ -36,7 +36,7 @@ public class AsiKayitlariController : Controller
         var hayvan = await _context.GorulebilirHayvanlar(User).AsNoTracking().FirstOrDefaultAsync(h => h.Id == model.EvcilHayvanId);
         if (hayvan == null) return NotFound();
 
-        TarihleriKontrolEt(model);
+        TarihleriKontrolEt(model, hayvan.DogumTarihi);
         if (!ModelState.IsValid)
         {
             model.HayvanAdi = hayvan.Ad;
@@ -83,7 +83,7 @@ public class AsiKayitlariController : Controller
         var asi = await ErisilebilirAsiAsync(id);
         if (asi == null) return NotFound();
 
-        TarihleriKontrolEt(model);
+        TarihleriKontrolEt(model, asi.EvcilHayvan.DogumTarihi);
         if (!ModelState.IsValid)
         {
             model.HayvanAdi = asi.EvcilHayvan.Ad;
@@ -136,10 +136,12 @@ public class AsiKayitlariController : Controller
             .FirstOrDefaultAsync(a => a.Id == id && hayvanlar.Any(h => h.Id == a.EvcilHayvanId));
     }
 
-    private void TarihleriKontrolEt(AsiKaydiFormViewModel model)
+    private void TarihleriKontrolEt(AsiKaydiFormViewModel model, DateOnly dogumTarihi)
     {
         if (model.YapildigiTarih > HayvanYardimci.Bugun)
             ModelState.AddModelError(nameof(model.YapildigiTarih), "Yapıldığı tarih gelecekte olamaz.");
+        else if (model.YapildigiTarih < dogumTarihi)
+            ModelState.AddModelError(nameof(model.YapildigiTarih), $"Aşı, hayvanın doğum tarihinden ({dogumTarihi:dd.MM.yyyy}) önce yapılmış olamaz.");
 
         if (model.SonrakiDozTarihi != null && model.SonrakiDozTarihi <= model.YapildigiTarih)
             ModelState.AddModelError(nameof(model.SonrakiDozTarihi), "Sonraki doz, yapıldığı tarihten sonra olmalıdır.");

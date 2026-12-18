@@ -52,6 +52,32 @@ public class RandevuDetayViewModel
     public string? SahipEposta { get; set; }
 }
 
+// Randevu değiştirme formu
+public class RandevuDuzenleViewModel
+{
+    public int Id { get; set; }
+
+    [Required(ErrorMessage = "Hizmet seçin.")]
+    [Display(Name = "Hizmet")]
+    public int? HizmetId { get; set; }
+
+    [Required(ErrorMessage = "Veteriner seçin.")]
+    [Display(Name = "Veteriner")]
+    public int? VeterinerId { get; set; }
+
+    [Required(ErrorMessage = "Tarih seçin.")]
+    [Display(Name = "Tarih")]
+    public DateOnly? Tarih { get; set; }
+
+    [Required(ErrorMessage = "Saat seçin.")]
+    [Display(Name = "Saat")]
+    public TimeOnly? Saat { get; set; }
+
+    [BindNever] public Randevu? Randevu { get; set; }
+    [BindNever] public List<SelectListItem> Hizmetler { get; set; } = new();
+    [BindNever] public List<SelectListItem> Veterinerler { get; set; } = new();
+}
+
 // Randevu oluşturma formu (POST)
 public class RandevuOlusturFormu
 {

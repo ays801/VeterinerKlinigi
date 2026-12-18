@@ -54,6 +54,13 @@ public class RandevuOlusturDto
     [Required] public DateTime? Baslangic { get; set; }
 }
 
+public class RandevuGuncelleDto
+{
+    [Required] public int? HizmetId { get; set; }
+    [Required] public int? VeterinerId { get; set; }
+    [Required] public DateTime? Baslangic { get; set; }
+}
+
 public class DurumDegistirDto
 {
     [Required] public RandevuDurumu? Durum { get; set; }

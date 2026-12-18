@@ -1,0 +1,73 @@
+@model RandevuDuzenleViewModel
+@{
+    ViewData["Title"] = "Randevuyu Değiştir";
+    var r = Model.Randevu!;
+    var bugun = DateOnly.FromDateTime(DateTime.Today);
+}
+
+<h1>Randevuyu Değiştir <small class="text-muted fs-4">#@r.Id</small></h1>
+<hr />
+
+<div class="alert alert-light border">
+    <strong>Şu anki randevu:</strong>
+    @HayvanYardimci.Emoji(r.EvcilHayvan.Tur) @r.EvcilHayvan.Ad ·
+    @r.BaslangicZamani.ToString("dd.MM.yyyy HH:mm") – @r.BitisZamani.ToString("HH:mm") ·
+    @r.Hizmet.Ad · @r.Veteriner.AdSoyad ·
+    <partial name="_DurumRozeti" model="r.Durum" />
+</div>
+
+@if (!ViewData.ModelState.IsValid)
+{
+    <div asp-validation-summary="All" class="alert alert-danger" role="alert"></div>
+}
+
+<div class="row">
+    <div class="col-lg-8">
+        <form asp-action="Duzenle" method="post">
+            <input type="hidden" asp-for="Id" />
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label asp-for="HizmetId" class="form-label"></label>
+                    <select asp-for="HizmetId" asp-items="Model.Hizmetler" class="form-select">
+                        <option value="">-- Seçin --</option>
+                    </select>
+                    <span asp-validation-for="HizmetId" class="text-danger"></span>
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label asp-for="VeterinerId" class="form-label"></label>
+                    <select asp-for="VeterinerId" asp-items="Model.Veterinerler" class="form-select">
+                        <option value="">-- Seçin --</option>
+                    </select>
+                    <span asp-validation-for="VeterinerId" class="text-danger"></span>
+                </div>
+            </div>
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label asp-for="Tarih" class="form-label"></label>
+                    <input asp-for="Tarih" type="date" class="form-control" min="@bugun.ToString("yyyy-MM-dd")" asp-format="{0:yyyy-MM-dd}" />
+                    <span asp-validation-for="Tarih" class="text-danger"></span>
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label asp-for="Saat" class="form-label"></label>
+                    <input asp-for="Saat" type="time" step="300" class="form-control" asp-format="{0:HH:mm}" />
+                    <span asp-validation-for="Saat" class="text-danger"></span>
+                </div>
+            </div>
+
+            <p class="form-text">
+                Kurallar yeni randevu almaktakiyle aynıdır (hekimin çalışma saatleri, hizmet süresiyle çakışma).
+                Değişiklikten sonra randevu tekrar <strong>veteriner onayına</strong> düşer.
+                Boş saatleri görmek için
+                <a asp-action="Yeni" asp-route-EvcilHayvanId="@r.EvcilHayvanId" asp-route-HizmetId="@Model.HizmetId"
+                   asp-route-Tarih="@Model.Tarih?.ToString("yyyy-MM-dd")" target="_blank">Randevu Al sayfasını</a> açabilirsiniz.
+            </p>
+
+            <button type="submit" class="btn btn-primary">Değişikliği Kaydet</button>
+            <a asp-action="Detay" asp-route-id="@r.Id" class="btn btn-outline-secondary">Vazgeç</a>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

@@ -77,7 +77,7 @@
                     <h5 class="card-title">Klinik Bilgileri</h5>
                     <p class="mb-1">📍 @(klinik.Adres ?? "-")</p>
                     <p class="mb-1">📞 @(klinik.Telefon ?? "-")</p>
-                    <p class="mb-0">🕘 Her gün @klinik.AcilisSaati.ToString("HH:mm") – @klinik.KapanisSaati.ToString("HH:mm") (hekim çalışma saatlerine göre)</p>
+                    <p class="mb-0">🕘 Klinik saatleri: @klinik.AcilisSaati.ToString("HH:mm") – @klinik.KapanisSaati.ToString("HH:mm") (randevular hekimlerin çalışma günlerine göre)</p>
                 </div>
             </div>
         }

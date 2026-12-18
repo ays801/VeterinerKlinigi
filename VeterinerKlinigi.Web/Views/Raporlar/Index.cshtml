@@ -62,7 +62,7 @@
 
 @section Scripts {
 <script>
-    const para = n => n.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' ₺';
+    const para = n => Number(n).toFixed(2) + ' ₺';
     const kacis = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
     async function raporGetir(tumZamanlar) {

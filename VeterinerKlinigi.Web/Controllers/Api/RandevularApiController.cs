@@ -83,6 +83,26 @@ public class RandevularApiController : ApiTemelController
         return CreatedAtAction(nameof(Getir), new { id = randevu.Id }, randevu.ToDto());
     }
 
+    // PUT /api/randevular/5   -> 200 (güncel randevu) / 400 / 404 / 409
+    // Hizmet, hekim, tarih/saat değişir; aynı kurallar uygulanır ve randevu tekrar "Bekliyor" olur
+    [HttpPut("{id:int}")]
+    public async Task<ActionResult<RandevuDto>> Guncelle(int id, [FromBody] RandevuGuncelleDto dto)
+    {
+        var istek = new RandevuIstegi(0, dto.HizmetId!.Value, dto.VeterinerId!.Value, dto.Baslangic!.Value);
+        var sonuc = await _randevuService.GuncelleAsync(Kullanici, id, istek);
+        if (!sonuc.Basarili) return HataSonucu(sonuc);
+        return await Getir(id);
+    }
+
+    // DELETE /api/randevular/5   -> 204 (sadece admin; diğerleri için 404)
+    [HttpDelete("{id:int}")]
+    public async Task<IActionResult> Sil(int id)
+    {
+        var sonuc = await _randevuService.SilAsync(Kullanici, id);
+        if (!sonuc.Basarili) return HataSonucu(sonuc);
+        return NoContent();
+    }
+
     // PATCH /api/randevular/5/durum   { "durum": "Onaylandi" }  -> 204 No Content
     [HttpPatch("{id:int}/durum")]
     public async Task<IActionResult> DurumDegistir(int id, [FromBody] DurumDegistirDto dto)

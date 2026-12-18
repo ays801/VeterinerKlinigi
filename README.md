@@ -43,7 +43,7 @@ diye sorduğunda asistan cevabı doğrudan bu uygulamadan alır.
 - Aşı kayıtlarını görür / ekler; yaklaşan ve geciken aşılar renkli rozetlerle gösterilir
 - Hayvan, hizmet ve tarih seçer; **uygun hekim ve saatleri** görüp tek tıkla randevu talebi oluşturur
 - Saati kendisi girerse, uygun değilse sistem **nedenini açıklar** ve o günkü boş saatleri önerir
-- Randevularını filtreleyerek izler, saati gelmemiş randevuyu iptal eder, muayene notlarını okur
+- Randevularını filtreleyerek izler; saati gelmemiş randevunun tarih, saat, hizmet veya hekimini değiştirir ya da iptal eder; muayene notlarını okur
 - Kendi yapay zekâ asistanını MCP token'ı ile hesabına bağlar
 
 **Veteriner**
@@ -54,7 +54,7 @@ diye sorduğunda asistan cevabı doğrudan bu uygulamadan alır.
 **Admin**
 - Yönetim paneli: üye / hekim / hayvan sayıları, onay bekleyen randevular, aylık ciro, bugünkü randevular, yaklaşan aşılar
 - Hizmet (süre, ücret), klinik (çalışma saatleri), veteriner (uzmanlık, verebildiği hizmetler, giriş hesabı, müsaitlik) yönetimi
-- Tüm randevuları yönetir, kullanıcıları ve rollerini görür
+- Tüm randevuları yönetir (değiştirme, kalıcı silme dahil), kullanıcıları ve rollerini görür
 - Hizmet türüne göre randevu sayısı ve ciro raporu (sayfa verileri REST API'den alır)
 
 ---
@@ -80,7 +80,7 @@ Gereksinim: **.NET 10 SDK** (Visual Studio 2026 veya `dotnet` CLI).
 ```bash
 git clone https://github.com/ays801/VeterinerKlinigi.git
 cd VeterinerKlinigi/VeterinerKlinigi.Web
-dotnet run
+dotnet run --launch-profile https
 ```
 
 Visual Studio ile: `VeterinerKlinigi.slnx` dosyasını açıp **F5**.
@@ -226,7 +226,9 @@ erDiagram
 - **Silme kısıtları (`Restrict`):** Randevusu olan hizmet, hekim veya hayvan silinemez; arayüz bunu kullanıcıya açıklar.
   Hayvan silinirse aşı kayıtları birlikte silinir (cascade).
 - **Randevu durumları:** `Bekliyor` → `Onaylandi` / `Reddedildi`; `Onaylandi` → `Tamamlandi`;
-  `Bekliyor` / `Onaylandi` → `IptalEdildi`.
+  `Bekliyor` / `Onaylandi` → `IptalEdildi`. Tarihi/saati/hekimi değiştirilen randevu yeniden `Bekliyor` olur.
+- **CRUD:** Hizmet, Klinik, Veteriner (+ çalışma saatleri), Evcil Hayvan, Aşı Kaydı ve Randevu için ekleme, listeleme/detay,
+  düzenleme ve silme ekranları vardır. Üye randevusunu silmez, iptal eder (kayıt geçmişte kalır); kalıcı silme admin içindir.
 
 ---
 
@@ -241,7 +243,9 @@ erDiagram
 | Aşı kaydı ekleme / düzenleme | ✓ | ✓ | sadece kendi hayvanı |
 | Randevu alma | herkes adına | – | sadece kendi hayvanı |
 | Randevu onaylama / reddetme / muayene notu | ✓ | **sadece kendi randevuları** | – |
+| Randevu değiştirme (tarih / saat / hekim / hizmet) | ✓ | – | sadece kendi |
 | Randevu iptali | ✓ | – | sadece kendi |
+| Randevu kalıcı silme | ✓ | – | – |
 
 - Rol kontrolü sunucu tarafında `[Authorize(Roles = ...)]` ile yapılır; menüdeki linklerin gizlenmesi sadece görünümdür.
 - **Adres çubuğunda id değiştirme koruması:** Kayıtlar her zaman kullanıcının görebileceği kayıtlar arasından aranır
@@ -279,7 +283,8 @@ Kural ihlal edilirse kullanıcıya nedeni ve o gün için boş saatler gösteril
 > Dr. Ayşe Çatal 10:00–10:30 arasında başka bir randevuda. 'Kısırlaştırma' 120 dakika sürdüğü için 09:00–11:00 aralığı
 > bu randevuyla çakışıyor. O gün için boş saatler: 10:30, 10:45, 11:00, 11:15, 11:30.
 
-Aynı anda gelen iki isteğin aynı saati kapmaması için oluşturma işlemi `SemaphoreSlim` ile sıraya alınır.
+Randevu **değiştirilirken** de aynı kurallar (`DogrulaAsync`) uygulanır; randevu yalnızca kendi eski saatiyle çakışmış sayılmaz.
+Aynı anda gelen iki isteğin aynı saati kapmaması için oluşturma ve değiştirme işlemleri `SemaphoreSlim` ile sıraya alınır.
 Uygun saatler (`UygunSaatleriGetirAsync`) hekimin çalışma aralıkları 15 dakikalık adımlarla taranarak, aynı kurallarla hesaplanır.
 
 ---
@@ -315,6 +320,8 @@ Türkçe açıklamayla döner. Kimlik doğrulama: tarayıcıda çerez, diğer is
 | GET | `/api/randevular?durum=&baslangic=&bitis=` | Kullanıcının randevuları (LINQ filtreleri) | Giriş | 200, 400, 401 |
 | GET | `/api/randevular/{id}` | Tek randevu | Giriş | 200, 401, 404 |
 | POST | `/api/randevular` | Randevu oluştur | Üye / Admin | **201**, 400, 401, 404, **409** |
+| PUT | `/api/randevular/{id}` | Hizmet / hekim / tarih-saat değiştir (aynı kurallar, tekrar onaya düşer) | Sahip / Admin | 200, 400, 401, 404, 409 |
+| DELETE | `/api/randevular/{id}` | Randevuyu kalıcı sil | Admin | 204, 401, 404 |
 | PATCH | `/api/randevular/{id}/durum` | Onayla / reddet / iptal et | Giriş | 204, 400, 401, 404 |
 | GET | `/api/raporlar/hizmetler?baslangic=&bitis=` | **Hizmet türüne göre randevu sayısı ve ciro** | Admin | 200, 400, 401, 403 |
 
